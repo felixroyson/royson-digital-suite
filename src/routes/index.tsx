@@ -1288,34 +1288,14 @@ function Scroll3DSection({
   id?: string;
   className?: string;
 }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const { scrollYProgress } = useScroll({
-    target: ref,
-    offset: ["start end", "end start"],
-  });
-  const rotateX = useTransform(scrollYProgress, [0, 0.3, 0.7, 1], [12, 0, 0, -8]);
-  const y = useTransform(scrollYProgress, [0, 1], [80, -80]);
-  const opacity = useTransform(scrollYProgress, [0, 0.15, 0.85, 1], [0.3, 1, 1, 0.4]);
-
   return (
     <section
       id={id}
-      ref={ref}
       className={`relative px-6 py-32 md:px-10 lg:pl-24 lg:pr-12 ${className ?? ""}`}
-      style={{ perspective: "1600px" }}
     >
-      <motion.div
-        style={{
-          rotateX,
-          y,
-          opacity,
-          transformStyle: "preserve-3d",
-          transformOrigin: "50% 50%",
-        }}
-        className="mx-auto max-w-[1600px]"
-      >
+      <div className="mx-auto max-w-[1600px]">
         {children}
-      </motion.div>
+      </div>
     </section>
   );
 }
@@ -2178,12 +2158,8 @@ function ResearchCard({
   i: number;
 }) {
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 24 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "-60px" }}
-      transition={{ delay: i * 0.08, duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-      className="group relative overflow-hidden border border-border p-8 transition-all duration-500 hover:border-accent hover:-translate-y-1"
+    <div
+      className="group relative overflow-hidden rounded-xl border border-border bg-card/60 p-6 md:p-8 backdrop-blur-sm transition-all duration-300 hover:border-accent hover:-translate-y-1 shadow-sm"
     >
       <div className="flex items-center justify-between">
         <span
@@ -2196,16 +2172,16 @@ function ResearchCard({
           0{i + 1}
         </span>
       </div>
-      <h3 className="mt-16 font-display text-3xl font-bold leading-tight">
+      <h3 className="mt-6 font-display text-2xl font-bold leading-tight md:text-3xl text-foreground group-hover:text-accent transition-colors">
         {item.name}
       </h3>
-      <p className="mt-4 text-sm text-muted-foreground">{item.desc}</p>
+      <p className="mt-3 text-sm text-muted-foreground leading-relaxed">{item.desc}</p>
       <div
         aria-hidden
         className="pointer-events-none absolute -bottom-16 -right-16 h-40 w-40 rounded-full opacity-0 blur-3xl transition-opacity duration-500 group-hover:opacity-40"
         style={{ background: "var(--accent)" }}
       />
-    </motion.div>
+    </div>
   );
 }
 
@@ -2220,7 +2196,7 @@ function Research() {
         ))}
       </div>
 
-      <div className="mt-24">
+      <div className="mt-20">
         <div className="mb-8 flex items-baseline gap-4">
           <span className="font-mono text-[11px] uppercase tracking-[0.3em] text-muted-foreground">
             Ongoing Projects
@@ -2234,7 +2210,7 @@ function Research() {
         </div>
       </div>
 
-      <div className="mt-24">
+      <div className="mt-20">
         <div className="mb-8 flex items-baseline gap-4">
           <span className="font-mono text-[11px] uppercase tracking-[0.3em] text-muted-foreground">
             Certifications & Achievements
@@ -2242,16 +2218,11 @@ function Research() {
           <span className="h-px flex-1 bg-border" />
         </div>
         <div className="divide-y divide-border">
-          {CERTIFICATIONS.map((p, i) => (
-            <motion.div
+          {CERTIFICATIONS.map((p) => (
+            <div
               key={p.title}
-              initial={{ opacity: 0, x: -20 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: i * 0.05 }}
-              className="group grid grid-cols-[auto_1fr_auto] items-center gap-6 py-6 transition-colors hover:text-accent"
+              className="group grid grid-cols-[auto_1fr_auto] items-center gap-6 py-5 transition-colors hover:text-accent"
             >
-
               <span className="font-mono text-xs text-accent">{p.year}</span>
               <div>
                 <div className="font-mono text-[10px] uppercase tracking-[0.25em] text-muted-foreground">
@@ -2265,7 +2236,7 @@ function Research() {
                 size={18}
                 className="text-muted-foreground transition-transform group-hover:-translate-y-1 group-hover:translate-x-1"
               />
-            </motion.div>
+            </div>
           ))}
         </div>
       </div>
@@ -2361,27 +2332,17 @@ function Journey() {
                     boxShadow: "0 0 0 6px var(--background)",
                   }}
                 />
-                <motion.h3
-                  initial={{ opacity: 0, rotateX: 40, y: 30 }}
-                  whileInView={{ opacity: 1, rotateX: 0, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ duration: 0.7 }}
-                  style={{ transformOrigin: "50% 0%" }}
+                <h3
                   className="font-display text-6xl font-bold tracking-tight text-accent md:text-8xl"
                 >
                   {block.year}
-                </motion.h3>
+                </h3>
               </div>
 
               <div className="space-y-6">
-                {block.items.map((item, i) => (
-                  <motion.div
+                {block.items.map((item) => (
+                  <div
                     key={item}
-                    initial={{ opacity: 0, x: 40, rotateY: 15 }}
-                    whileInView={{ opacity: 1, x: 0, rotateY: 0 }}
-                    viewport={{ once: true }}
-                    transition={{ delay: i * 0.07, duration: 0.6 }}
-                    style={{ transformStyle: "preserve-3d" }}
                     className="group relative"
                   >
                     <span className="absolute -left-11 top-3 h-px w-6 bg-border transition-colors group-hover:bg-accent md:-left-[5.5rem] md:w-14" />
@@ -2394,7 +2355,7 @@ function Journey() {
                         className="text-muted-foreground transition-all group-hover:-translate-y-1 group-hover:translate-x-1 group-hover:text-accent"
                       />
                     </div>
-                  </motion.div>
+                  </div>
                 ))}
               </div>
             </div>
@@ -2417,7 +2378,7 @@ const STATS = [
 
 function Counter({ to, suffix }: { to: number; suffix: string }) {
   const ref = useRef<HTMLSpanElement>(null);
-  const inView = useInView(ref, { once: true, margin: "-40px" });
+  const inView = useInView(ref, { once: true });
   const [val, setVal] = useState(0);
   useEffect(() => {
     if (!inView) return;
