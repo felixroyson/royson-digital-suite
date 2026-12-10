@@ -56,6 +56,12 @@ import {
   ChevronLeft,
   ChevronRight,
   X,
+  Briefcase,
+  Trophy,
+  BookOpen,
+  Database,
+  Code2,
+  Menu,
 } from "lucide-react";
 import portrait from "@/assets/hero-portrait.png";
 console.log("Portrait URL:", portrait);
@@ -104,11 +110,16 @@ const CONTACT = {
 const NAV_LINKS = [
   { id: "home", label: "Home" },
   { id: "about", label: "About" },
-  { id: "work", label: "Work" },
+  { id: "education", label: "Education" },
+  { id: "skills", label: "Skills" },
+  { id: "experience", label: "Experience" },
+  { id: "work", label: "Projects" },
+  { id: "achievements", label: "Achievements" },
   { id: "research", label: "Research" },
-  { id: "journey", label: "Journey" },
   { id: "contact", label: "Contact" },
 ];
+
+const NAV_IDS = NAV_LINKS.map((l) => l.id);
 
 /* -------------------- NAV -------------------- */
 
@@ -116,48 +127,68 @@ function useActiveSection(ids: string[]) {
   const [active, setActive] = useState(ids[0] || "home");
 
   useEffect(() => {
-    const io = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((e) => {
-          if (e.isIntersecting) setActive(e.target.id);
-        });
-      },
-      { rootMargin: "-40% 0px -55% 0px" },
-    );
-    ids.forEach((id) => {
-      const el = document.getElementById(id);
-      if (el) io.observe(el);
-    });
-    return () => io.disconnect();
+    const updateActive = () => {
+      if (
+        window.innerHeight + window.scrollY >=
+        document.documentElement.scrollHeight - 80
+      ) {
+        setActive(ids[ids.length - 1] || "contact");
+        return;
+      }
+
+      const threshold = Math.min(220, window.innerHeight * 0.35);
+      let current = ids[0] || "home";
+      for (const id of ids) {
+        const el = document.getElementById(id);
+        if (!el) continue;
+        const rect = el.getBoundingClientRect();
+        if (rect.top <= threshold) {
+          current = id;
+        }
+      }
+      setActive(current);
+    };
+
+    updateActive();
+    window.addEventListener("scroll", updateActive, { passive: true });
+    window.addEventListener("resize", updateActive, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", updateActive);
+      window.removeEventListener("resize", updateActive);
+    };
   }, [ids]);
 
   return active;
 }
 
 function Header() {
-  const active = useActiveSection(NAV_LINKS.map((l) => l.id));
+  const active = useActiveSection(NAV_IDS);
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 40);
+    onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
   return (
     <header
-      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ${scrolled ? "backdrop-blur-xl bg-background/70 border-b border-border" : ""
-        }`}
+      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
+        scrolled
+          ? "backdrop-blur-xl bg-background/85 border-b border-border/80 shadow-lg"
+          : "bg-gradient-to-b from-background/80 to-transparent"
+      }`}
     >
-      <div className="mx-auto flex max-w-[1600px] items-center justify-between px-6 py-4 md:px-10">
-        <a href="#home" className="group flex items-center gap-3">
+      <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-4 px-5 py-3.5 md:px-10">
+        <a href="#home" className="group flex shrink-0 items-center gap-3 whitespace-nowrap">
           <span
-            className="grid h-10 w-10 place-items-center rounded-md border font-display text-sm font-bold tracking-tight"
+            className="grid h-9 w-9 sm:h-10 sm:w-10 shrink-0 place-items-center rounded-md border font-display text-sm font-bold tracking-tight"
             style={{ borderColor: "var(--accent)", color: "var(--accent)" }}
           >
             FR
           </span>
-          <span className="hidden font-display text-sm font-medium tracking-[0.25em] md:block">
+          <span className="hidden font-display text-sm font-medium tracking-[0.22em] sm:block whitespace-nowrap">
             FELIX ROYSON
           </span>
         </a>
@@ -311,6 +342,7 @@ type BattleEffect = {
 function PokemonThemeSwitcher({ activeNavId }: { activeNavId: string }) {
   const { mode, toggleMode, accent, setAccent } = useTheme();
   const [battleEffect, setBattleEffect] = useState<BattleEffect>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   const isDark = mode === "dark";
   const modePokemon = isDark ? "Lunala" : "Solgaleo";
@@ -351,27 +383,17 @@ function PokemonThemeSwitcher({ activeNavId }: { activeNavId: string }) {
 
   return (
     <>
-      <div className="flex items-center gap-6">
-        <nav className="hidden items-center gap-2 md:flex">
-          <PokeButton
-            label={isDark ? "Moon (Lunala)" : "Sun (Solgaleo)"}
-            pokemon={modePokemon}
-            sprite={modeSprite}
-            hex={modeHex}
-            active={true}
-            onClick={handleToggleMode}
-            isThemeToggle
-          >
-            {isDark ? <PokeMoonIcon size={18} /> : <PokeSunIcon size={18} />}
-          </PokeButton>
-
+      <div className="flex shrink-0 items-center gap-3 sm:gap-4">
+        <nav className="hidden items-center gap-0.5 xl:flex 2xl:gap-1.5">
           {NAV_LINKS.map((l) => (
             <a
               key={l.id}
               href={`#${l.id}`}
-              className="group relative px-4 py-2 font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground transition-colors hover:text-foreground"
+              className="group relative whitespace-nowrap px-2 py-2 font-mono text-[10px] uppercase tracking-[0.12em] text-muted-foreground transition-colors hover:text-foreground 2xl:px-2.5 2xl:text-[11px] 2xl:tracking-[0.15em]"
             >
-              <span className={activeNavId === l.id ? "text-foreground" : ""}>{l.label}</span>
+              <span className={activeNavId === l.id ? "text-foreground font-semibold" : ""}>
+                {l.label}
+              </span>
               {activeNavId === l.id && (
                 <motion.span
                   layoutId="nav-dot"
@@ -383,7 +405,18 @@ function PokemonThemeSwitcher({ activeNavId }: { activeNavId: string }) {
           ))}
         </nav>
 
-        <div className="flex items-center gap-1.5 sm:gap-2">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          <PokeButton
+            label={isDark ? "Moon (Lunala)" : "Sun (Solgaleo)"}
+            pokemon={modePokemon}
+            sprite={modeSprite}
+            hex={modeHex}
+            active={true}
+            onClick={handleToggleMode}
+            isThemeToggle
+          >
+            {isDark ? <PokeMoonIcon size={18} /> : <PokeSunIcon size={18} />}
+          </PokeButton>
           {POKE_TYPES.map((t) => {
             const active = accent === t.key;
             return (
@@ -398,8 +431,58 @@ function PokemonThemeSwitcher({ activeNavId }: { activeNavId: string }) {
               />
             );
           })}
+
+          {/* Compact Nav Menu Button for < xl screens */}
+          <button
+            type="button"
+            onClick={() => setMenuOpen((v) => !v)}
+            aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"}
+            aria-expanded={menuOpen}
+            className="ml-1 grid h-9 w-9 place-items-center rounded-full border border-border bg-card/80 text-foreground transition-colors hover:border-accent hover:text-accent xl:hidden cursor-pointer"
+          >
+            {menuOpen ? <X size={16} /> : <Menu size={16} />}
+          </button>
         </div>
       </div>
+
+      {/* Responsive Dropdown Navigation Drawer (< xl) */}
+      <AnimatePresence>
+        {menuOpen && (
+          <motion.div
+            initial={{ opacity: 0, y: -8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.18 }}
+            className="fixed inset-x-0 top-[64px] z-40 border-b border-border bg-background/95 px-6 py-4 backdrop-blur-xl shadow-2xl xl:hidden"
+          >
+            <div className="mx-auto grid max-w-[1600px] grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-5">
+              {NAV_LINKS.map((l) => {
+                const isActive = activeNavId === l.id;
+                return (
+                  <a
+                    key={l.id}
+                    href={`#${l.id}`}
+                    onClick={() => setMenuOpen(false)}
+                    className={`flex items-center justify-between rounded-lg border px-3.5 py-2.5 font-mono text-[11px] uppercase tracking-[0.14em] transition-colors ${
+                      isActive
+                        ? "border-accent bg-accent/10 text-accent font-semibold"
+                        : "border-border/80 bg-card/50 text-muted-foreground hover:border-accent/50 hover:text-foreground"
+                    }`}
+                  >
+                    <span>{l.label}</span>
+                    {isActive && (
+                      <span
+                        className="h-1.5 w-1.5 rounded-full"
+                        style={{ background: "var(--accent)" }}
+                      />
+                    )}
+                  </a>
+                );
+              })}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       <PokemonBattleOverlay
         battleEffect={battleEffect}
@@ -577,6 +660,11 @@ function PokeButton({
 }) {
   const ref = useRef<HTMLButtonElement>(null);
   const [hover, setHover] = useState(false);
+  const [spriteError, setSpriteError] = useState(false);
+
+  useEffect(() => {
+    setSpriteError(false);
+  }, [sprite]);
 
   // magnetic pull
   const onMove = (e: React.MouseEvent) => {
@@ -605,12 +693,13 @@ function PokeButton({
         />
         <button
           ref={ref}
+          type="button"
           aria-label={label}
           onClick={onClick}
           onMouseMove={onMove}
           onMouseEnter={() => setHover(true)}
           onMouseLeave={onLeave}
-          className="relative flex h-10 w-10 items-center justify-center rounded-full border backdrop-blur-md transition-all duration-300 overflow-hidden"
+          className="relative flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border backdrop-blur-md transition-all duration-300 overflow-hidden"
           style={{
             borderColor: hover ? hex : `${hex}99`,
             background: `radial-gradient(circle at 50% 40%, ${hex}28, color-mix(in oklab, var(--background) 65%, transparent))`,
@@ -621,14 +710,15 @@ function PokeButton({
           }}
           title={label}
         >
-          {sprite ? (
+          {sprite && !spriteError ? (
             <div className="flex h-full w-full items-center justify-center p-0.5">
               <motion.img
                 key={pokemon}
-                initial={{ opacity: 0, scale: 0.6 }}
+                initial={false}
                 animate={{ opacity: 1, scale: 1 }}
                 src={sprite}
                 alt={pokemon}
+                onError={() => setSpriteError(true)}
                 className="max-h-8 max-w-8 object-contain object-center filter drop-shadow-[0_2px_4px_rgba(0,0,0,0.5)] image-rendering-pixelated"
               />
             </div>
@@ -663,13 +753,14 @@ function PokeButton({
 
       <button
         ref={ref}
+        type="button"
         aria-label={`${pokemon || label} Theme`}
         aria-pressed={active}
         onClick={onClick}
         onMouseMove={onMove}
         onMouseEnter={() => setHover(true)}
         onMouseLeave={onLeave}
-        className={`relative flex h-10 w-10 items-center justify-center rounded-full border backdrop-blur-md transition-all duration-300 ease-out overflow-hidden ${active ? "animate-poke-breath" : ""
+        className={`relative flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border backdrop-blur-md transition-all duration-300 ease-out overflow-hidden ${active ? "animate-poke-breath" : ""
           }`}
         style={{
           borderColor: active ? hex : hover ? `${hex}aa` : "color-mix(in oklab, var(--foreground) 14%, transparent)",
@@ -686,15 +777,15 @@ function PokeButton({
           color: isRevealed ? hex : "var(--foreground)",
         }}
       >
-        {isRevealed && sprite && pokemon ? (
+        {isRevealed && sprite && pokemon && !spriteError ? (
           <div className="flex h-full w-full items-center justify-center p-1">
             <motion.img
               key={pokemon}
-              initial={{ opacity: 0, scale: 0.6 }}
+              initial={false}
               animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.6 }}
               src={sprite}
               alt={pokemon}
+              onError={() => setSpriteError(true)}
               className="max-h-7 max-w-7 object-contain object-center filter drop-shadow-[0_2px_4px_rgba(0,0,0,0.5)] image-rendering-pixelated"
             />
           </div>
@@ -1263,8 +1354,8 @@ function MagneticButton({ children }: { children: React.ReactNode }) {
 
 function SectionLabel({ number, title }: { number: string; title: string }) {
   return (
-    <div className="mb-16 flex items-end justify-between border-b border-border pb-4">
-      <div className="flex items-baseline gap-6">
+    <div className="mb-10 flex items-end justify-between border-b border-border pb-4 md:mb-12">
+      <div className="flex items-baseline gap-5">
         <span className="font-display text-4xl font-bold text-accent md:text-5xl">
           {number}
         </span>
@@ -1277,7 +1368,7 @@ function SectionLabel({ number, title }: { number: string; title: string }) {
   );
 }
 
-/* -------------------- SCROLL-3D SECTION WRAPPER -------------------- */
+/* -------------------- SCROLL SECTION WRAPPER -------------------- */
 
 function Scroll3DSection({
   children,
@@ -1291,7 +1382,7 @@ function Scroll3DSection({
   return (
     <section
       id={id}
-      className={`relative px-6 py-32 md:px-10 lg:pl-24 lg:pr-12 ${className ?? ""}`}
+      className={`relative scroll-mt-20 px-6 py-20 md:px-10 md:py-24 2xl:pl-24 2xl:pr-12 ${className ?? ""}`}
     >
       <div className="mx-auto max-w-[1600px]">
         {children}
@@ -1300,122 +1391,282 @@ function Scroll3DSection({
   );
 }
 
-
-
-
-
 /* -------------------- ABOUT -------------------- */
 
 function About() {
   return (
     <Scroll3DSection id="about">
-      <SectionLabel number="01" title="Who I Am" />
+      <SectionLabel number="01" title="About" />
 
-      <div className="max-w-4xl">
-        <h2 className="font-display text-5xl font-bold leading-[0.95] tracking-tight md:text-7xl lg:text-8xl">
-          I don't just <br />
-          <span className="italic font-light">code.</span> I engineer{" "}
-          <span className="text-accent">trust.</span>
-        </h2>
-        <p className="mt-8 max-w-2xl text-base leading-relaxed text-muted-foreground md:text-lg">
-          Integrated M.Tech. in Computer Science and Engineering student focused on cybersecurity,
-          security engineering, and intelligent application development. Hands-on project experience in
-          developing security-focused applications and AI-powered solutions, with foundational knowledge
-          of vulnerability assessment, web application security, networking, Python, and security
-          monitoring. Interested in designing secure, reliable systems and applying intelligent
-          technologies to real-world security challenges.
-        </p>
-
-        <div className="mt-8 grid grid-cols-1 gap-4 text-sm text-muted-foreground sm:grid-cols-2 max-w-xl">
-          <div className="flex items-center gap-3">
-            <MapPin size={14} className="text-accent" />
-            {CONTACT.location}
-          </div>
-          <a
-            href={CONTACT.gmail}
-            target="_blank"
-            rel="noreferrer"
-            className="flex items-center gap-3 transition-colors hover:text-accent"
-          >
-            <Mail size={14} className="text-accent" />
-            {CONTACT.email}
-          </a>
-          <a
-            href={CONTACT.whatsapp}
-            target="_blank"
-            rel="noreferrer"
-            className="flex items-center gap-3 transition-colors hover:text-accent"
-          >
-            <Phone size={14} className="text-accent" />
-            {CONTACT.phone}
-          </a>
-          <a
-            href={CONTACT.github}
-            target="_blank"
-            rel="noreferrer"
-            className="flex items-center gap-3 transition-colors hover:text-accent"
-          >
-            <Github size={14} className="text-accent" />
-            github.com/felixroyson
-          </a>
+      <div className="grid grid-cols-1 gap-10 lg:grid-cols-[1.35fr_1fr] lg:items-start">
+        <div>
+          <h2 className="font-display text-5xl font-bold leading-[0.95] tracking-tight md:text-7xl">
+            I don't just <br />
+            <span className="italic font-light">code.</span> I engineer{" "}
+            <span className="text-accent">trust.</span>
+          </h2>
+          <p className="mt-7 max-w-2xl text-base leading-relaxed text-muted-foreground md:text-lg">
+            Integrated M.Tech. in Computer Science and Engineering student focused on cybersecurity,
+            security engineering, and intelligent application development. Hands-on project experience in
+            developing security-focused applications and AI-powered solutions, with foundational knowledge
+            of vulnerability assessment, web application security, networking, Python, and security
+            monitoring. Interested in designing secure, reliable systems and applying intelligent
+            technologies to real-world security challenges.
+          </p>
         </div>
 
-        {/* Education & Experience Cards */}
-        <div className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-2">
-          {/* Internship Experience */}
-          <div className="rounded-xl border border-border bg-card/60 p-6 backdrop-blur-sm transition-all hover:border-accent">
-            <div className="flex items-center gap-2 text-accent font-mono text-xs uppercase tracking-wider">
-              <ShieldCheck size={16} />
-              <span>Internship Experience</span>
+        <div className="rounded-xl border border-border bg-card/60 p-7 backdrop-blur-sm transition-all hover:border-accent">
+          <div className="flex items-center justify-between border-b border-border/70 pb-4">
+            <span className="font-mono text-xs uppercase tracking-[0.2em] text-accent">
+              Identity &amp; Contact
+            </span>
+            <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-emerald-400">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
+              Available
+            </span>
+          </div>
+
+          <div className="mt-5 space-y-4 text-sm text-muted-foreground">
+            <div className="flex items-center gap-3">
+              <MapPin size={15} className="shrink-0 text-accent" />
+              <span>{CONTACT.location}</span>
             </div>
-            <div className="mt-4">
-              <div className="flex items-baseline justify-between gap-2">
-                <h4 className="font-display text-xl font-bold">SOC Intern</h4>
-                <span className="font-mono text-xs text-muted-foreground">Sep 2026 — Oct 2026</span>
+            <a
+              href={CONTACT.gmail}
+              target="_blank"
+              rel="noreferrer"
+              className="flex items-center gap-3 transition-colors hover:text-accent"
+            >
+              <Mail size={15} className="shrink-0 text-accent" />
+              <span>{CONTACT.email}</span>
+            </a>
+            <a
+              href={CONTACT.whatsapp}
+              target="_blank"
+              rel="noreferrer"
+              className="flex items-center gap-3 transition-colors hover:text-accent"
+            >
+              <Phone size={15} className="shrink-0 text-accent" />
+              <span>{CONTACT.phone}</span>
+            </a>
+            <a
+              href={CONTACT.github}
+              target="_blank"
+              rel="noreferrer"
+              className="flex items-center gap-3 transition-colors hover:text-accent"
+            >
+              <Github size={15} className="shrink-0 text-accent" />
+              <span>github.com/felixroyson</span>
+            </a>
+          </div>
+
+          <div className="mt-6 grid grid-cols-2 gap-3 border-t border-border/70 pt-5 font-mono text-xs">
+            <div>
+              <span className="block text-[10px] uppercase tracking-wider text-muted-foreground">
+                Focus
+              </span>
+              <span className="mt-1 block text-foreground">Security Engineering</span>
+            </div>
+            <div>
+              <span className="block text-[10px] uppercase tracking-wider text-muted-foreground">
+                Languages
+              </span>
+              <span className="mt-1 block text-foreground">Tamil · English</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </Scroll3DSection>
+  );
+}
+
+/* -------------------- EDUCATION -------------------- */
+
+function Education() {
+  return (
+    <Scroll3DSection id="education">
+      <SectionLabel number="02" title="Education" />
+
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+        <div className="rounded-xl border border-border bg-card/60 p-7 backdrop-blur-sm transition-all hover:border-accent">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-accent font-mono text-xs uppercase tracking-wider">
+              <GraduationCap size={16} />
+              <span>University</span>
+            </div>
+            <span className="font-mono text-xs text-muted-foreground">2022 — 2027</span>
+          </div>
+          <h3 className="mt-5 font-display text-2xl font-bold leading-tight">
+            Integrated M.Tech. in Computer Science and Engineering
+          </h3>
+          <div className="mt-2 text-sm font-medium text-accent">
+            Erode Sengunthar Engineering College
+          </div>
+          <p className="mt-3 text-sm text-muted-foreground">
+            Perundurai, Tamil Nadu
+          </p>
+          <div className="mt-5 inline-flex items-center gap-2 rounded-full border border-border bg-background px-3.5 py-1.5 font-mono text-xs">
+            <span className="text-accent font-semibold">CGPA: 8.09</span>
+            <span className="text-muted-foreground">(up to 8th Semester)</span>
+          </div>
+        </div>
+
+        <div className="rounded-xl border border-border bg-card/60 p-7 backdrop-blur-sm transition-all hover:border-accent">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-accent font-mono text-xs uppercase tracking-wider">
+              <BookOpen size={16} />
+              <span>Schooling</span>
+            </div>
+            <span className="font-mono text-xs text-muted-foreground">2019 — 2022</span>
+          </div>
+          <h3 className="mt-5 font-display text-2xl font-bold leading-tight">
+            Daniel Thomas Matric Higher Secondary School
+          </h3>
+          <div className="mt-2 text-sm font-medium text-accent">
+            Higher Secondary &amp; Secondary Education
+          </div>
+          <div className="mt-6 grid grid-cols-2 gap-4 border-t border-border pt-4">
+            <div>
+              <div className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+                HSC (12th)
               </div>
-              <div className="text-sm font-medium text-accent">TriosCyber · Virtual</div>
-              <p className="mt-2 text-xs text-muted-foreground leading-relaxed">
-                Completed a task-based Security Operations Center internship program. Focused on security monitoring, log analysis, alert triage, and incident investigation fundamentals using Wazuh, Splunk, and MITRE ATT&CK.
-              </p>
-              <div className="mt-4 flex flex-wrap gap-1.5">
-                {["Wazuh", "Splunk", "MITRE ATT&CK", "Log Analysis", "Alert Triage"].map((tag) => (
-                  <span
-                    key={tag}
-                    className="rounded-md border border-border bg-background px-2.5 py-1 font-mono text-[10px] text-muted-foreground"
-                  >
-                    {tag}
+              <div className="mt-1 font-display text-2xl font-bold text-foreground">
+                76.1%
+              </div>
+            </div>
+            <div>
+              <div className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+                SSLC (10th)
+              </div>
+              <div className="mt-1 font-display text-2xl font-bold text-foreground">
+                63.6%
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </Scroll3DSection>
+  );
+}
+
+/* -------------------- INTERNSHIP EXPERIENCE -------------------- */
+
+function InternshipExperience() {
+  const socTools = [
+    { slug: "wazuh", name: "Wazuh", role: "SIEM & XDR Monitoring" },
+    { slug: "splunk", name: "Splunk", role: "Log Correlation & Search" },
+    { slug: "mitre", name: "MITRE ATT&CK", role: "Adversary TTP Mapping" },
+  ];
+
+  const coreFocus = [
+    { label: "Security Monitoring", Icon: Eye },
+    { label: "Log Analysis", Icon: Terminal },
+    { label: "Alert Triage", Icon: Activity },
+    { label: "Incident Investigation", Icon: Search },
+  ];
+
+  return (
+    <Scroll3DSection id="experience">
+      <SectionLabel number="04" title="Internship Experience" />
+
+      <div className="rounded-2xl border border-border bg-card overflow-hidden shadow-2xl transition-colors duration-300 hover:border-accent/50">
+        {/* Top Terminal Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-background/60 px-6 py-3.5">
+          <div className="flex items-center gap-2.5 font-mono text-[11px] uppercase tracking-[0.2em] text-accent">
+            <span className="h-2 w-2 rounded-full bg-accent animate-pulse" />
+            <span>TriosCyber // Security Operations Center</span>
+          </div>
+          <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
+            <span>Virtual</span>
+            <span>·</span>
+            <span className="text-foreground font-medium">Sep 2026 — Oct 2026</span>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-[1.35fr_1fr]">
+          {/* Left: Role & Responsibilities */}
+          <div className="flex flex-col justify-between gap-7 p-7 md:p-9">
+            <div>
+              <div className="inline-flex items-center gap-2 rounded-full border border-accent/40 bg-accent/10 px-3 py-1 font-mono text-[10px] uppercase tracking-[0.2em] text-accent">
+                <Briefcase size={12} />
+                <span>Task-Based SOC Program</span>
+              </div>
+
+              <h3 className="mt-5 font-display text-3xl font-bold tracking-tight md:text-5xl">
+                SOC Intern
+              </h3>
+              <div className="mt-2 font-mono text-sm text-accent">
+                TriosCyber · Virtual Internship
+              </div>
+
+              <ul className="mt-6 space-y-3 text-sm text-muted-foreground leading-relaxed">
+                <li className="flex items-start gap-3">
+                  <CheckCircle2 size={16} className="mt-0.5 shrink-0 text-accent" />
+                  <span>Completed a task-based Security Operations Center internship program.</span>
+                </li>
+                <li className="flex items-start gap-3">
+                  <CheckCircle2 size={16} className="mt-0.5 shrink-0 text-accent" />
+                  <span>
+                    Learned security monitoring, log analysis, alert triage, and incident investigation fundamentals.
                   </span>
+                </li>
+              </ul>
+            </div>
+
+            <div className="border-t border-border/70 pt-5">
+              <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
+                Core Domains Practiced
+              </span>
+              <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                {coreFocus.map((item) => (
+                  <div
+                    key={item.label}
+                    className="flex items-center gap-2 rounded-lg border border-border bg-background/70 px-3 py-2 font-mono text-[11px] text-foreground transition-colors hover:border-accent/50"
+                  >
+                    <item.Icon size={13} className="shrink-0 text-accent" />
+                    <span className="truncate">{item.label}</span>
+                  </div>
                 ))}
               </div>
             </div>
           </div>
 
-          {/* Education */}
-          <div className="rounded-xl border border-border bg-card/60 p-6 backdrop-blur-sm transition-all hover:border-accent">
-            <div className="flex items-center gap-2 text-accent font-mono text-xs uppercase tracking-wider">
-              <GraduationCap size={16} />
-              <span>Academic Education</span>
-            </div>
-            <div className="mt-4">
-              <div className="flex items-baseline justify-between gap-2">
-                <h4 className="font-display text-xl font-bold">Integrated M.Tech in CSE</h4>
-                <span className="font-mono text-xs text-muted-foreground">2022 — 2027</span>
-              </div>
-              <div className="text-sm font-medium text-accent">Erode Sengunthar Engineering College</div>
-              <p className="mt-2 text-xs text-muted-foreground">
-                Perundurai, Tamil Nadu · <span className="font-semibold text-foreground">CGPA: 8.09</span> (up to 8th Semester)
+          {/* Right: Tools & Frameworks */}
+          <div className="flex flex-col justify-between gap-6 border-t border-border bg-background/35 p-7 md:p-9 lg:border-t-0 lg:border-l">
+            <div>
+              <span className="font-mono text-xs uppercase tracking-[0.2em] text-accent">
+                Tools &amp; Frameworks
+              </span>
+              <p className="mt-2 text-xs text-muted-foreground leading-relaxed">
+                Hands-on SIEM telemetry, log investigation, and threat mapping frameworks utilized during the internship.
               </p>
-              <div className="mt-4 border-t border-border pt-3">
-                <div className="flex items-baseline justify-between text-xs">
-                  <span className="font-medium text-foreground">Daniel Thomas Matric Higher Sec. School</span>
-                  <span className="font-mono text-muted-foreground">2019 — 2022</span>
+            </div>
+
+            <div className="space-y-3">
+              {socTools.map((tool) => (
+                <div
+                  key={tool.name}
+                  className="group flex items-center justify-between rounded-xl border border-border bg-card/80 px-4 py-3.5 transition-all hover:border-accent/60 hover:-translate-y-0.5"
+                >
+                  <div className="flex items-center gap-3.5">
+                    <div className="grid h-9 w-9 place-items-center rounded-lg border border-border bg-background">
+                      <BrandIcon slug={tool.slug} size={18} mono={false} />
+                    </div>
+                    <div>
+                      <div className="font-display text-sm font-semibold text-foreground group-hover:text-accent transition-colors">
+                        {tool.name}
+                      </div>
+                      <div className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+                        {tool.role}
+                      </div>
+                    </div>
+                  </div>
+                  <ArrowUpRight
+                    size={15}
+                    className="text-muted-foreground/60 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-accent"
+                  />
                 </div>
-                <div className="mt-1 flex gap-3 text-[11px] text-muted-foreground font-mono">
-                  <span>HSC: 76.1%</span>
-                  <span>·</span>
-                  <span>SSLC: 63.6%</span>
-                </div>
-              </div>
+              ))}
             </div>
           </div>
         </div>
@@ -1437,7 +1688,8 @@ type ProjectItem = {
   statusBadge: string;
   highlights: string[];
   systemFile: string;
-  href: string;
+  href?: string;
+  repoNote?: string;
 };
 
 const PROJECTS: ProjectItem[] = [
@@ -1453,6 +1705,7 @@ const PROJECTS: ProjectItem[] = [
     highlights: ["Unrooted Android DPC Isolation", "TEE-Backed Cryptographic Keys", "Remote Emergency Lockdown"],
     systemFile: "shield-dpc-framework.kt",
     href: CONTACT.github,
+    repoNote: "(Under Development)",
   },
   {
     name: "LandGuard AI",
@@ -1466,6 +1719,7 @@ const PROJECTS: ProjectItem[] = [
     highlights: ["Satellite & Soil Risk Analytics", "Interactive React-Leaflet GIS Map", "Automated Risk Alerting Engine"],
     systemFile: "landguard-risk-engine.py",
     href: CONTACT.github,
+    repoNote: "(Under Development)",
   },
   {
     name: "F.A.S.A",
@@ -1504,20 +1758,6 @@ const PROJECTS: ProjectItem[] = [
     statusBadge: "HACKZILLA 2K25 WINNER",
     highlights: ["Crime Pattern Geo-Visualization", "Criminal Record Management System", "Investigation Workflow Relationship Graphs"],
     systemFile: "modus-mapping-core.tsx",
-    href: CONTACT.github,
-  },
-  {
-    name: "A.E.G.I.S",
-    tag: "Adaptive Emergency Geolocation & Safety",
-    category: "Android & Safety",
-    period: "Aug 2026 — Present",
-    desc: "Developing a cross-platform personal safety application focused on real-time location monitoring, emergency response, trusted contacts, and routine-based safety workflows. Implementing live geolocation tracking, safe zone monitoring, SOS workflows, emergency contacts, and distance calculation with offline-capable low bandwidth synchronization.",
-    stack: ["Android", "Geolocation", "SOS Workflows", "Auth", "Offline-First", "Cloud Sync"],
-    image: "/projects/aegis.jpg",
-    statusBadge: "ACTIVE DEV",
-    highlights: ["Live GPS Radar Tracking", "Instant SOS Pulse Workflow", "Offline-First Sync Engine"],
-    systemFile: "aegis-telemetry-engine.sys",
-    href: CONTACT.github,
   },
 ];
 
@@ -1683,16 +1923,18 @@ function ProjectLightboxModal({
 
             {/* Action Links */}
             <div className="mt-8 flex items-center gap-3 border-t border-border/60 pt-6">
-              <a
-                href={p.href}
-                target="_blank"
-                rel="noreferrer"
-                className="flex flex-1 items-center justify-center gap-2 rounded-xl py-3 font-mono text-xs font-semibold uppercase tracking-wider text-background transition-opacity hover:opacity-90"
-                style={{ background: "var(--accent)" }}
-              >
-                <Github size={15} />
-                <span>View Repository</span>
-              </a>
+              {p.href && (
+                <a
+                  href={p.href}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex flex-1 items-center justify-center gap-2 rounded-xl py-3 font-mono text-xs font-semibold uppercase tracking-wider text-background transition-opacity hover:opacity-90"
+                  style={{ background: "var(--accent)" }}
+                >
+                  <Github size={15} />
+                  <span>View Repository</span>
+                </a>
+              )}
             </div>
           </div>
         </div>
@@ -1940,11 +2182,14 @@ function Work() {
   );
 
   return (
-    <section id="work" className="relative px-6 py-32 md:px-10">
+    <section
+      id="work"
+      className="relative scroll-mt-20 px-6 py-20 md:px-10 md:py-24 2xl:pl-24 2xl:pr-12"
+    >
       <div className="mx-auto max-w-[1600px]">
         {/* Header with Title and Category Filter Chips */}
         <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between mb-8">
-          <SectionLabel number="02" title="Featured Work & Systems" />
+          <SectionLabel number="05" title="Projects" />
 
           {/* Category Filter Chips */}
           <div className="flex flex-wrap gap-1.5">
@@ -2032,18 +2277,22 @@ function Work() {
                 </div>
               </div>
 
-              <div className="mt-8 flex items-center gap-3">
-                <a
-                  href={currentProject.href}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="flex items-center gap-2 rounded-xl px-5 py-3 font-mono text-xs font-semibold uppercase tracking-wider text-background transition-opacity hover:opacity-90"
-                  style={{ background: "var(--accent)" }}
-                >
-                  <Github size={15} />
-                  <span>View Repository</span>
-                </a>
-              </div>
+              {currentProject.href && (
+                <div className="mt-8 flex items-center gap-3">
+                  <a
+                    href={currentProject.href}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="flex items-center gap-2 rounded-xl px-5 py-3 font-mono text-xs font-semibold uppercase tracking-wider text-background transition-opacity hover:opacity-90"
+                    style={{ background: "var(--accent)" }}
+                  >
+                    <Github size={15} />
+                    <span>
+                      View Repository{currentProject.repoNote ? ` ${currentProject.repoNote}` : ""}
+                    </span>
+                  </a>
+                </div>
+              )}
             </div>
           </div>
 
@@ -2052,7 +2301,7 @@ function Work() {
             <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
               All Project Systems & Interfaces ({displayedProjects.length})
             </span>
-            <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-6">
+            <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-5">
               {displayedProjects.map((proj, idx) => (
                 <button
                   key={proj.name}
@@ -2084,13 +2333,78 @@ function Work() {
 }
 
 
-/* -------------------- RESEARCH & CERTIFICATIONS -------------------- */
+/* -------------------- ACHIEVEMENTS & RESEARCH -------------------- */
+
+const ACHIEVEMENTS = [
+  {
+    award: "Best Innovative Idea Award",
+    event: "HACKZILLA 2k25 Hackathon · KPRIET",
+    project: "Modus Mapping",
+    year: "2025",
+    desc: "Awarded for designing an intelligent crime pattern analysis and geospatial relationship mapping platform for law enforcement workflows.",
+  },
+  {
+    award: "2nd Prize",
+    event: "VYASA 2K26 Inter-College Event · ESEC",
+    project: "Technical Presentation",
+    year: "2026",
+    desc: "Secured 2nd place at VYASA 2K26 hosted by Erode Sengunthar Engineering College.",
+  },
+  {
+    award: "State Rounds Finalist",
+    event: "BitNBuild’25 Hackathon · GDSC CRCE",
+    project: "Modus Mapping",
+    year: "2025",
+    desc: "Selected as State Rounds Finalist for building and pitching Modus Mapping in a multi-stage competitive hackathon.",
+  },
+];
+
+function Achievements() {
+  return (
+    <Scroll3DSection id="achievements">
+      <SectionLabel number="06" title="Achievements" />
+
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+        {ACHIEVEMENTS.map((a, i) => (
+          <div
+            key={a.award + a.event}
+            className="group relative overflow-hidden rounded-xl border border-border bg-card/60 p-7 backdrop-blur-sm transition-all duration-300 hover:border-accent hover:-translate-y-1 shadow-sm"
+          >
+            <div className="flex items-center justify-between">
+              <span
+                className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-[10px] uppercase tracking-[0.2em]"
+                style={{ borderColor: "var(--accent)", color: "var(--accent)" }}
+              >
+                <Trophy size={11} />
+                <span>{a.year}</span>
+              </span>
+              <span className="font-mono text-xs text-muted-foreground">0{i + 1}</span>
+            </div>
+
+            <h3 className="mt-6 font-display text-2xl font-bold leading-tight text-foreground group-hover:text-accent transition-colors">
+              {a.award}
+            </h3>
+            <div className="mt-2 font-mono text-xs text-accent">
+              {a.event}
+            </div>
+            <p className="mt-3 text-sm text-muted-foreground leading-relaxed">
+              {a.desc}
+            </p>
+            <div className="mt-4 inline-block rounded-md border border-border bg-background px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+              {a.project}
+            </div>
+          </div>
+        ))}
+      </div>
+    </Scroll3DSection>
+  );
+}
 
 const RESEARCH = [
   {
-    name: "Zero-Trust Physical Handovers (Paper ID: 309)",
-    status: "ICCCIoT 2026",
-    desc: "Co-authored and presented research on 'Zero-Trust Physical Handovers: A Low-Latency Android DPC Framework for Mitigating Unintended Data Exposure' at ICCCIoT 2026 (Sri Sairam Engineering College, Chennai, Sept 2026). Explores unrooted Android DPC isolation, USB restrictions, and TEE-backed cryptographic key management during temporary handovers.",
+    name: "Zero-Trust Physical Handovers: A Low-Latency Android DPC Framework for Mitigating Unintended Data Exposure",
+    status: "ICCCIoT 2026 · Paper ID: 309",
+    desc: "Co-authored and presented research at ICCCIoT 2026 — International Conference on Computing, Communication, and Internet of Things (24–25 September 2026 · Sri Sairam Engineering College, Chennai). Explores an unrooted Android Device Policy Controller (DPC) framework using application isolation, USB restrictions, and TEE-backed cryptographic key management during physical device handovers.",
   },
 ];
 
@@ -2104,49 +2418,6 @@ const ONGOING = [
     name: "LandGuard AI",
     status: "Active Dev",
     desc: "AI-powered landslide risk monitoring and early-warning platform using satellite imagery, rainfall, terrain, and soil data with an interactive React-Leaflet GIS dashboard.",
-  },
-  {
-    name: "A.E.G.I.S",
-    status: "Active Dev",
-    desc: "Adaptive Emergency Geolocation & Integrated Safety — personal safety companion featuring live geolocation, safe zone monitoring, SOS workflows, and offline-capable low bandwidth synchronization.",
-  },
-];
-
-const CERTIFICATIONS = [
-  {
-    venue: "Google · Coursera",
-    title: "Cybersecurity Professional Certification",
-    year: "In Progress",
-  },
-  {
-    venue: "Infosys Springboard",
-    title: "Cybersecurity",
-    year: "Completed",
-  },
-  {
-    venue: "Infosys Springboard",
-    title: "Introduction to Python",
-    year: "Completed",
-  },
-  {
-    venue: "ICCCIoT 2026 · Sri Sairam Engineering College",
-    title: "Paper ID 309: Zero-Trust Physical Handovers (Android DPC Framework)",
-    year: "2026",
-  },
-  {
-    venue: "VYASA 2K26 · ESEC",
-    title: "2nd Prize — Inter College Event",
-    year: "2026",
-  },
-  {
-    venue: "HACKZILLA 2k25 · KPRIET",
-    title: "Best Innovative Idea Award — Modus Mapping",
-    year: "2025",
-  },
-  {
-    venue: "GDSC CRCE · BitNBuild’25",
-    title: "Finalist — BitNBuild’25 Hackathon (State Rounds) · Modus Mapping",
-    year: "2025",
   },
 ];
 
@@ -2188,55 +2459,61 @@ function ResearchCard({
 function Research() {
   return (
     <Scroll3DSection id="research">
-      <SectionLabel number="03" title="Research" />
+      <SectionLabel number="07" title="Research & Publications" />
 
-      <div className="grid grid-cols-1 gap-6 max-w-4xl">
+      <div className="grid grid-cols-1 gap-6">
         {RESEARCH.map((r, i) => (
-          <ResearchCard key={r.name} item={r} i={i} />
+          <div
+            key={r.name}
+            className="group relative overflow-hidden rounded-xl border border-border bg-card/60 p-7 md:p-9 backdrop-blur-sm transition-all duration-300 hover:border-accent shadow-sm"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <span
+                className="rounded-full border px-3 py-1 font-mono text-[10px] uppercase tracking-[0.2em]"
+                style={{ borderColor: "var(--accent)", color: "var(--accent)" }}
+              >
+                {r.status}
+              </span>
+              <span className="font-mono text-xs text-muted-foreground">
+                24–25 September 2026 · Chennai
+              </span>
+            </div>
+            <h3 className="mt-5 font-display text-2xl font-bold leading-tight md:text-3xl text-foreground group-hover:text-accent transition-colors">
+              {r.name}
+            </h3>
+            <p className="mt-3 max-w-4xl text-sm text-muted-foreground leading-relaxed">
+              {r.desc}
+            </p>
+            <div className="mt-6 flex flex-wrap gap-2">
+              {[
+                "Android DPC",
+                "Zero-Trust Handover",
+                "TEE Key Management",
+                "USB Isolation",
+                "Audit Logging",
+              ].map((tag) => (
+                <span
+                  key={tag}
+                  className="rounded-md border border-border bg-background/80 px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider text-muted-foreground"
+                >
+                  {tag}
+                </span>
+              ))}
+            </div>
+          </div>
         ))}
       </div>
 
-      <div className="mt-20">
+      <div className="mt-16">
         <div className="mb-8 flex items-baseline gap-4">
           <span className="font-mono text-[11px] uppercase tracking-[0.3em] text-muted-foreground">
-            Ongoing Projects
+            Ongoing Research Systems
           </span>
           <span className="h-px flex-1 bg-border" />
         </div>
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
           {ONGOING.map((r, i) => (
             <ResearchCard key={r.name} item={r} i={i} />
-          ))}
-        </div>
-      </div>
-
-      <div className="mt-20">
-        <div className="mb-8 flex items-baseline gap-4">
-          <span className="font-mono text-[11px] uppercase tracking-[0.3em] text-muted-foreground">
-            Certifications & Achievements
-          </span>
-          <span className="h-px flex-1 bg-border" />
-        </div>
-        <div className="divide-y divide-border">
-          {CERTIFICATIONS.map((p) => (
-            <div
-              key={p.title}
-              className="group grid grid-cols-[auto_1fr_auto] items-center gap-6 py-5 transition-colors hover:text-accent"
-            >
-              <span className="font-mono text-xs text-accent">{p.year}</span>
-              <div>
-                <div className="font-mono text-[10px] uppercase tracking-[0.25em] text-muted-foreground">
-                  {p.venue}
-                </div>
-                <div className="mt-1 font-display text-lg tracking-tight md:text-xl">
-                  {p.title}
-                </div>
-              </div>
-              <ArrowUpRight
-                size={18}
-                className="text-muted-foreground transition-transform group-hover:-translate-y-1 group-hover:translate-x-1"
-              />
-            </div>
           ))}
         </div>
       </div>
@@ -2260,19 +2537,12 @@ const TIMELINE = [
     ],
   },
   {
-    year: "2024",
-    items: [
-      "Introduction to Python — Infosys Springboard Certification",
-    ],
-  },
-  {
     year: "2025",
     items: [
       "SOC-X — Security Operation Center Extreme (Jul 2025 — Aug 2025)",
       "Modus Mapping — Intelligent Crime Pattern Analysis Platform (Sep 2025)",
       "HACKZILLA 2k25 Hackathon (KPRIET) — Best Innovative Idea Award (Modus Mapping)",
       "BitNBuild’25 Hackathon (State Rounds, GDSC CRCE) — Finalist (Modus Mapping)",
-      "Cybersecurity — Infosys Springboard Certification",
     ],
   },
   {
@@ -2284,7 +2554,6 @@ const TIMELINE = [
       "LandGuard AI — AI-Powered Landslide Risk Monitoring & Early-Warning (Sep 2026 — Present)",
       "F.A.S.A — File Automation and Security Assistance (Feb 2026 — Apr 2026)",
       "VYASA 2K26 Inter College Event (ESEC) — 2nd Prize Winner",
-      "Google & Coursera — Cybersecurity Professional Certification (In Progress)",
     ],
   },
   {
@@ -2307,11 +2576,10 @@ function Journey() {
     <section
       id="journey"
       ref={ref}
-      className="relative px-6 py-32 md:px-10"
-      style={{ perspective: "1600px" }}
+      className="relative scroll-mt-20 px-6 py-20 md:px-10 md:py-24 2xl:pl-24 2xl:pr-12"
     >
       <div className="mx-auto max-w-[1600px]">
-        <SectionLabel number="04" title="The Journey" />
+        <SectionLabel number="08" title="The Journey" />
 
         <div className="relative mx-auto max-w-4xl pl-12 md:pl-24">
           <div className="absolute left-4 top-0 bottom-0 w-px bg-border md:left-10" />
@@ -2369,9 +2637,9 @@ function Journey() {
 /* -------------------- STATS -------------------- */
 
 const STATS = [
-  { n: 6, suffix: "", label: "Projects" },
-  { n: 3, suffix: "", label: "Certifications" },
-  { n: 5, suffix: "", label: "Hackathons" },
+  { n: 5, suffix: "", label: "Projects" },
+  { n: 1, suffix: "", label: "Conference Paper" },
+  { n: 3, suffix: "", label: "Awards & Honors" },
   { n: 8.09, suffix: "", label: "CGPA · M.Tech CSE (8th Sem)" },
   { n: 2027, suffix: "", label: "Graduation Year" },
 ];
@@ -2379,11 +2647,13 @@ const STATS = [
 function Counter({ to, suffix }: { to: number; suffix: string }) {
   const ref = useRef<HTMLSpanElement>(null);
   const inView = useInView(ref, { once: true });
-  const [val, setVal] = useState(0);
+  const hasAnimated = useRef(false);
+  const [val, setVal] = useState(to);
   useEffect(() => {
-    if (!inView) return;
+    if (!inView || hasAnimated.current) return;
+    hasAnimated.current = true;
     const start = performance.now();
-    const dur = 1400;
+    const dur = 1100;
     const isFloat = to % 1 !== 0;
     let raf = 0;
     const tick = (t: number) => {
@@ -2391,6 +2661,7 @@ function Counter({ to, suffix }: { to: number; suffix: string }) {
       const eased = 1 - Math.pow(1 - p, 3);
       setVal(isFloat ? Number((eased * to).toFixed(2)) : Math.round(eased * to));
       if (p < 1) raf = requestAnimationFrame(tick);
+      else setVal(to);
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
@@ -2405,7 +2676,7 @@ function Counter({ to, suffix }: { to: number; suffix: string }) {
 
 function Stats() {
   return (
-    <section className="relative border-y border-border px-6 py-20 md:px-10">
+    <section className="relative border-y border-border px-6 py-16 md:px-10 2xl:pl-24 2xl:pr-12">
       <div className="mx-auto grid max-w-[1600px] grid-cols-2 gap-10 md:grid-cols-5">
         {STATS.map((s) => (
           <div key={s.label} className="text-center md:text-left">
@@ -2425,27 +2696,14 @@ function Stats() {
 /* -------------------- CONTACT -------------------- */
 
 function Contact() {
-  const ref = useRef<HTMLDivElement>(null);
-  const { scrollYProgress } = useScroll({
-    target: ref,
-    offset: ["start end", "end end"],
-  });
-  const rotateX = useTransform(scrollYProgress, [0, 1], [30, 0]);
-  const y = useTransform(scrollYProgress, [0, 1], [100, 0]);
-
   return (
     <section
       id="contact"
-      ref={ref}
-      className="relative overflow-hidden px-6 py-32 md:px-10"
-      style={{ perspective: "1400px" }}
+      className="relative scroll-mt-20 overflow-hidden px-6 py-20 md:px-10 md:py-24 2xl:pl-24 2xl:pr-12"
     >
       <CyberBackdrop />
-      <motion.div
-        style={{ rotateX, y, transformOrigin: "50% 0%" }}
-        className="relative mx-auto max-w-[1600px]"
-      >
-        <SectionLabel number="05" title="Let's Connect" />
+      <div className="relative mx-auto max-w-[1600px]">
+        <SectionLabel number="09" title="Let's Connect" />
 
         <h2 className="font-display text-[13vw] font-bold leading-[0.9] tracking-[-0.04em] md:text-[9vw]">
           LET'S BUILD <br />
@@ -2495,7 +2753,7 @@ function Contact() {
           <span>© 2026 Felix Royson A — All Rights Reserved</span>
           <span>Built with intent · Thoothukudi, India</span>
         </div>
-      </motion.div>
+      </div>
     </section>
   );
 }
@@ -2538,16 +2796,303 @@ function ScrollProgress() {
   );
 }
 
-/* -------------------- TECH STACK MARQUEE -------------------- */
+/* -------------------- TECH STACK & SKILLS -------------------- */
 
 type Logo = { name: string; slug: string; darkInvert?: boolean };
+
+function BrandIcon({
+  slug,
+  name = slug,
+  darkInvert,
+  size = 48,
+  mono = true,
+  className = "",
+}: {
+  slug: string;
+  name?: string;
+  darkInvert?: boolean;
+  size?: number;
+  mono?: boolean;
+  className?: string;
+}) {
+  const baseClass = `${mono ? "logo-mono " : ""}select-none shrink-0 ${className}`.trim();
+
+  if (slug === "nmap") {
+    return (
+      <svg
+        width={size}
+        height={size}
+        viewBox="0 0 24 24"
+        fill="none"
+        aria-hidden
+        data-dark-invert={darkInvert ? "true" : undefined}
+        className={baseClass}
+      >
+        <path
+          d="M1.5 12C4.2 7.2 8 5 12 5s7.8 2.2 10.5 7c-2.7 4.8-6.5 7-10.5 7s-7.8-2.2-10.5-7Z"
+          stroke="#38BDF8"
+          strokeWidth="1.75"
+          strokeLinejoin="round"
+        />
+        <circle cx="12" cy="12" r="3.6" stroke="#0EA5E9" strokeWidth="1.75" />
+        <circle cx="12" cy="12" r="1.4" fill="#38BDF8" />
+        <path
+          d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2"
+          stroke="#38BDF8"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+        />
+      </svg>
+    );
+  }
+
+  if (slug === "windows11") {
+    return (
+      <svg
+        width={size}
+        height={size}
+        viewBox="0 0 24 24"
+        fill="none"
+        aria-hidden
+        className={baseClass}
+      >
+        <rect x="2" y="2" width="9.2" height="9.2" rx="1" fill="#0078D4" />
+        <rect x="12.8" y="2" width="9.2" height="9.2" rx="1" fill="#0078D4" />
+        <rect x="2" y="12.8" width="9.2" height="9.2" rx="1" fill="#0078D4" />
+        <rect x="12.8" y="12.8" width="9.2" height="9.2" rx="1" fill="#0078D4" />
+      </svg>
+    );
+  }
+
+  if (slug === "wazuh") {
+    return (
+      <svg
+        width={size}
+        height={size}
+        viewBox="0 0 24 24"
+        fill="none"
+        aria-hidden
+        className={baseClass}
+      >
+        <path
+          d="M12 2L3.5 5.8v5.9c0 5.3 3.6 9.9 8.5 11.3 4.9-1.4 8.5-6 8.5-11.3V5.8L12 2Z"
+          stroke="#00A9E0"
+          strokeWidth="1.75"
+          strokeLinejoin="round"
+        />
+        <path
+          d="M6.8 9.2l2.1 6.1 3.1-4.3 3.1 4.3 2.1-6.1"
+          stroke="#38BDF8"
+          strokeWidth="1.9"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    );
+  }
+
+  if (slug === "mitre") {
+    return (
+      <svg
+        width={size}
+        height={size}
+        viewBox="0 0 24 24"
+        fill="none"
+        aria-hidden
+        className={baseClass}
+      >
+        <path
+          d="M12 2.5L4 6.5v5.5c0 4.9 3.4 9.1 8 10.5 4.6-1.4 8-5.6 8-10.5V6.5l-8-4Z"
+          stroke="#F43F5E"
+          strokeWidth="1.75"
+          strokeLinejoin="round"
+        />
+        <path
+          d="M8 10h8M8 13.5h5M12 7.5v9"
+          stroke="#FB7185"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+        />
+      </svg>
+    );
+  }
+
+  if (slug === "splunk") {
+    return (
+      <svg
+        width={size}
+        height={size}
+        viewBox="0 0 24 24"
+        fill="none"
+        aria-hidden
+        className={baseClass}
+      >
+        <rect x="2" y="3" width="20" height="18" rx="4" stroke="#65A637" strokeWidth="1.6" fill="#65A637" fillOpacity="0.12" />
+        <path
+          d="M7.5 8.5l4 3.5-4 3.5"
+          stroke="#65A637"
+          strokeWidth="2.2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <path
+          d="M13 15.5h3.5"
+          stroke="#22C55E"
+          strokeWidth="2.2"
+          strokeLinecap="round"
+        />
+      </svg>
+    );
+  }
+
+  if (slug === "sqlite") {
+    return (
+      <svg
+        width={size}
+        height={size}
+        viewBox="0 0 24 24"
+        fill="none"
+        aria-hidden
+        className={baseClass}
+      >
+        <ellipse cx="12" cy="6" rx="7.5" ry="2.8" stroke="#38BDF8" strokeWidth="1.75" fill="#0EA5E9" fillOpacity="0.15" />
+        <path
+          d="M4.5 6v12c0 1.55 3.36 2.8 7.5 2.8s7.5-1.25 7.5-2.8V6"
+          stroke="#38BDF8"
+          strokeWidth="1.75"
+        />
+        <path
+          d="M4.5 12c0 1.55 3.36 2.8 7.5 2.8s7.5-1.25 7.5-2.8"
+          stroke="#0EA5E9"
+          strokeWidth="1.6"
+        />
+      </svg>
+    );
+  }
+
+  if (slug === "express") {
+    return (
+      <svg
+        width={size}
+        height={size}
+        viewBox="0 0 24 24"
+        fill="none"
+        aria-hidden
+        data-dark-invert={darkInvert ? "true" : undefined}
+        className={baseClass}
+      >
+        <path
+          d="M3.5 14.8c0-2.6 1.7-4.5 4.2-4.5 2.4 0 4 1.7 4 4.3v.6H5.2c.2 1.6 1.3 2.5 2.8 2.5 1.1 0 2-.4 2.7-1.1l1 1.1c-.9 1-2.2 1.5-3.8 1.5-2.7 0-4.4-1.8-4.4-4.4Zm6.6-.9c-.2-1.4-1-2.2-2.4-2.2s-2.2.8-2.5 2.2h4.9ZM13.5 10.6h1.9l2 2.9 2-2.9h1.9l-2.9 4.2 3.1 4.4h-1.9l-2.2-3.1-2.2 3.1h-1.9l3.1-4.4-2.9-4.2Z"
+          fill="currentColor"
+        />
+      </svg>
+    );
+  }
+
+  return (
+    <img
+      src={`https://cdn.simpleicons.org/${slug}`}
+      alt={name}
+      loading="lazy"
+      decoding="async"
+      width={size}
+      height={size}
+      data-dark-invert={darkInvert ? "true" : undefined}
+      className={baseClass}
+      draggable={false}
+    />
+  );
+}
+
+type SkillItem = {
+  label: string;
+  sub?: string;
+  spanFull?: boolean;
+  slug?: string;
+  darkInvert?: boolean;
+  icon?: React.ComponentType<{ size?: number; className?: string }>;
+};
+
+const SKILL_GROUPS: {
+  title: string;
+  Icon: React.ComponentType<{ size?: number; className?: string }>;
+  singleCol?: boolean;
+  items: SkillItem[];
+}[] = [
+  {
+    title: "Cybersecurity Tools & SIEM",
+    Icon: Shield,
+    items: [
+      { label: "Nmap", slug: "nmap" },
+      { label: "Burp Suite", slug: "burpsuite" },
+      { label: "Wireshark", slug: "wireshark" },
+      { label: "Metasploit", slug: "metasploit" },
+      { label: "Wazuh", slug: "wazuh" },
+      { label: "Splunk", slug: "splunk" },
+    ],
+  },
+  {
+    title: "Cybersecurity & Monitoring",
+    Icon: ShieldAlert,
+    items: [
+      { label: "Vulnerability Assessment", icon: ShieldAlert },
+      { label: "Web App Security", icon: ShieldCheck },
+      { label: "Log Analysis", icon: Terminal },
+      { label: "Alert Triage", icon: Activity },
+      { label: "Security Monitoring", icon: Eye },
+      { label: "Incident Investigation", icon: Search },
+    ],
+  },
+  {
+    title: "Networking",
+    Icon: Network,
+    items: [
+      { label: "TCP/IP", icon: Network },
+      { label: "DNS", icon: Globe },
+      { label: "Routing", icon: GitBranch },
+      { label: "HTTP / HTTPS", icon: Lock },
+    ],
+  },
+  {
+    title: "OS & Version Control",
+    Icon: Server,
+    items: [
+      { label: "Linux", slug: "linux" },
+      { label: "Windows", slug: "windows11" },
+      { label: "Git", slug: "git" },
+      { label: "GitHub", slug: "github", darkInvert: true },
+    ],
+  },
+  {
+    title: "Programming & Web Dev",
+    Icon: Code2,
+    items: [
+      { label: "Python (Basic Scripting)", slug: "python", spanFull: true },
+      { label: "React.js", slug: "react" },
+      { label: "TypeScript", slug: "typescript" },
+      { label: "Node.js", slug: "nodedotjs" },
+      { label: "Express.js", slug: "express" },
+    ],
+  },
+  {
+    title: "Databases",
+    Icon: Database,
+    singleCol: true,
+    items: [
+      { label: "MongoDB", sub: "NoSQL Document Store", slug: "mongodb" },
+      { label: "Supabase", sub: "Postgres & Auth", slug: "supabase" },
+      { label: "SQLite", sub: "Embedded Relational SQL", slug: "sqlite" },
+    ],
+  },
+];
 
 const STACK_ROW_1: Logo[] = [
   { name: "Linux", slug: "linux" },
   { name: "Python", slug: "python" },
-  { name: "Splunk", slug: "splunk" },
+  { name: "Wazuh", slug: "wazuh" },
+  { name: "Splunk", slug: "splunk", darkInvert: true },
   { name: "Wireshark", slug: "wireshark" },
-  { name: "Nmap", slug: "nmap", darkInvert: true },
+  { name: "Nmap", slug: "nmap" },
   { name: "Burp Suite", slug: "burpsuite" },
   { name: "Metasploit", slug: "metasploit" },
   { name: "Android Studio", slug: "androidstudio" },
@@ -2622,27 +3167,12 @@ function LogoItem({ logo }: { logo: Logo }) {
         onPointerLeave={clearLongPress}
         className="relative rounded-full outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background"
       >
-        <img
-          src={`https://cdn.simpleicons.org/${logo.slug}`}
-          alt=""
-          loading="lazy"
-          decoding="async"
-          width={48}
-          height={48}
-          data-dark-invert={logo.darkInvert ? "true" : undefined}
-          className="logo-mono relative h-8 w-8 select-none sm:h-10 sm:w-10 md:h-12 md:w-12"
-          draggable={false}
-          onError={(e) => {
-            const el = e.currentTarget;
-            const parent = el.parentElement;
-            if (!parent) return;
-            el.remove();
-            const span = document.createElement("span");
-            span.textContent = logo.name;
-            span.className =
-              "font-mono text-[11px] uppercase tracking-[0.25em] text-muted-foreground";
-            parent.appendChild(span);
-          }}
+        <BrandIcon
+          slug={logo.slug}
+          name={logo.name}
+          darkInvert={logo.darkInvert}
+          size={48}
+          className="relative h-8 w-8 sm:h-10 sm:w-10 md:h-12 md:w-12"
         />
       </button>
 
@@ -2777,29 +3307,93 @@ function TechStack() {
   return (
     <ActiveLogoContext.Provider value={{ activeId, setActiveId }}>
       <section
-        id="stack"
-        className="relative px-6 py-32 md:px-10"
+        id="skills"
+        className="relative scroll-mt-20 px-6 py-20 md:px-10 md:py-24 2xl:pl-24 2xl:pr-12"
         aria-labelledby="stack-title"
       >
         <div aria-hidden className="pointer-events-none absolute inset-0 grid-bg opacity-30" />
 
         <div ref={sectionRef} className="relative mx-auto max-w-[1600px]">
-          <div className="mb-16 flex flex-col items-center text-center">
-            <span className="font-mono text-[11px] uppercase tracking-[0.3em] text-muted-foreground">
-              06 — Toolkit
-            </span>
+          <SectionLabel number="03" title="Technical Skills" />
+
+          {/* Categorized Technical Skills — Paired Symmetric Bento Matrix */}
+          <div className="mb-16 grid grid-cols-1 gap-6 lg:grid-cols-2">
+            {SKILL_GROUPS.map((group, idx) => (
+              <div
+                key={group.title}
+                className="flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-card/70 backdrop-blur-sm transition-all duration-300 hover:border-accent/60 shadow-lg"
+              >
+                <div className="flex items-center justify-between border-b border-border/70 bg-background/50 px-5 py-3.5">
+                  <div className="flex items-center gap-3">
+                    <span className="grid h-7 w-7 place-items-center rounded-lg border border-accent/30 bg-accent/10 text-accent">
+                      <group.Icon size={14} />
+                    </span>
+                    <span className="font-mono text-xs font-semibold uppercase tracking-wider text-foreground">
+                      {group.title}
+                    </span>
+                  </div>
+                  <span className="rounded-md border border-border bg-background/80 px-2 py-0.5 font-mono text-[10px] text-muted-foreground">
+                    0{idx + 1} · {group.items.length}
+                  </span>
+                </div>
+
+                <div
+                  className={`grid gap-2.5 p-5 ${
+                    group.singleCol ? "grid-cols-1" : "grid-cols-1 sm:grid-cols-2"
+                  }`}
+                >
+                  {group.items.map((item) => {
+                    const ItemIcon = item.icon;
+                    return (
+                      <div
+                        key={item.label}
+                        className={`flex items-center justify-between gap-3 rounded-xl border border-border/70 bg-background/60 px-3.5 py-2.5 transition-all hover:border-accent/50 hover:bg-accent/5 ${
+                          item.spanFull ? "sm:col-span-2" : ""
+                        }`}
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          {item.slug ? (
+                            <BrandIcon
+                              slug={item.slug}
+                              name={item.label}
+                              darkInvert={item.darkInvert}
+                              size={16}
+                              mono={false}
+                              className={`h-4 w-4 ${item.darkInvert ? "dark:invert" : ""}`}
+                            />
+                          ) : ItemIcon ? (
+                            <ItemIcon size={15} className="text-accent shrink-0" />
+                          ) : null}
+                          <span className="truncate font-mono text-xs text-foreground">
+                            {item.label}
+                          </span>
+                        </div>
+                        {item.sub && (
+                          <span className="shrink-0 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+                            {item.sub}
+                          </span>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="mb-12 flex flex-col items-center text-center">
             <h2
               id="stack-title"
-              className="mt-4 font-display text-5xl font-bold tracking-tight md:text-7xl"
+              className="font-display text-4xl font-bold tracking-tight md:text-6xl"
             >
               Stack &amp; <span className="text-accent italic font-light">Tools</span>
             </h2>
-            <p className="mt-5 max-w-xl text-sm text-muted-foreground md:text-base">
+            <p className="mt-4 max-w-xl text-sm text-muted-foreground md:text-base">
               Technologies, frameworks, security tools and platforms I use to
               build secure systems.
             </p>
             {reducedMotion && (
-              <p className="mt-6 font-mono text-[10px] uppercase tracking-[0.25em] text-muted-foreground">
+              <p className="mt-4 font-mono text-[10px] uppercase tracking-[0.25em] text-muted-foreground">
                 Reduced motion — static layout
               </p>
             )}
@@ -2958,10 +3552,13 @@ function HomePage() {
       <CyberMouseTrail />
       <Hero />
       <About />
+      <Education />
+      <TechStack />
+      <InternshipExperience />
       <Work />
+      <Achievements />
       <Research />
       <Journey />
-      <TechStack />
       <Stats />
       <Contact />
     </main>

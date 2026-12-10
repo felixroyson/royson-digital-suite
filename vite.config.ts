@@ -12,15 +12,23 @@ function devStylesMimeFix(): Plugin {
   return {
     name: "dev-styles-mime-fix",
     configureServer(server) {
-      server.middlewares.use((req, res, next) => {
-        if (
-          req.url &&
-          req.url.startsWith("/src/styles.css") &&
-          !req.url.includes("?direct") &&
-          !req.url.includes("?import") &&
-          !req.url.includes("?html-proxy")
-        ) {
-          req.url = req.url.includes("?") ? `${req.url}&direct` : `${req.url}?direct`;
+      server.middlewares.use((req, _res, next) => {
+        if (req.url) {
+          const [pathname, search = ""] = req.url.split("?");
+          const dest = req.headers["sec-fetch-dest"];
+          const accept = req.headers.accept || "";
+          const isStylesheetRequest =
+            pathname === "/src/styles.css" &&
+            dest !== "script" &&
+            (dest === "style" || accept.includes("text/css")) &&
+            !search.includes("url") &&
+            !search.includes("direct") &&
+            !search.includes("import") &&
+            !search.includes("inline") &&
+            !search.includes("html-proxy");
+          if (isStylesheetRequest) {
+            req.url = search ? `${pathname}?${search}&direct` : `${pathname}?direct`;
+          }
         }
         next();
       });
