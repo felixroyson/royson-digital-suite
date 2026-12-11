@@ -62,10 +62,32 @@ import {
   Database,
   Code2,
   Menu,
+  Calendar,
+  Monitor,
+  Folder,
+  User,
+  Brain,
+  Languages,
+  BarChart2,
+  FileText,
+  Medal,
+  Volume2,
+  VolumeX,
 } from "lucide-react";
 import portrait from "@/assets/hero-portrait.png";
-console.log("Portrait URL:", portrait);
-import { useTheme, type Accent } from "@/lib/theme";
+import hackerPortrait from "@/assets/hero-hacker.jpg";
+import socWorkstation from "@/assets/soc-workstation.jpg";
+import stackBackdrop from "@/assets/stack-backdrop.jpg";
+import mitreAttackLogo from "@/assets/mitre-attack-logo.png";
+import esecCampus from "@/assets/esec-campus.jpg";
+import schoolBooks from "@/assets/school-books.jpg";
+import TechText from "@/components/TechText";
+import SplitFlapText from "@/components/SplitFlapText";
+import GlowCursor from "@/components/GlowCursor";
+import TargetCursor from "@/components/TargetCursor";
+import AccordionGallery from "@/components/AccordionGallery";
+import SpecularButton from "@/components/SpecularButton";
+import StarBorder from "@/components/StarBorder";
 export const Route = createFileRoute("/")({
   component: HomePage,
   head: () => ({
@@ -86,7 +108,11 @@ export const Route = createFileRoute("/")({
       { property: "og:url", content: "https://felixroys.netlify.app" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
-    links: [{ rel: "canonical", href: "https://felixroys.netlify.app" }],
+    links: [
+      { rel: "canonical", href: "https://felixroys.netlify.app" },
+      { rel: "preload", as: "image", href: portrait },
+      { rel: "preload", as: "image", href: hackerPortrait },
+    ],
   }),
 });
 
@@ -125,36 +151,46 @@ const NAV_IDS = NAV_LINKS.map((l) => l.id);
 
 function useActiveSection(ids: string[]) {
   const [active, setActive] = useState(ids[0] || "home");
+  const activeRef = useRef(active);
+  activeRef.current = active;
 
   useEffect(() => {
+    let raf = 0;
     const updateActive = () => {
+      raf = 0;
+      let next = ids[0] || "home";
       if (
         window.innerHeight + window.scrollY >=
         document.documentElement.scrollHeight - 80
       ) {
-        setActive(ids[ids.length - 1] || "contact");
-        return;
-      }
-
-      const threshold = Math.min(220, window.innerHeight * 0.35);
-      let current = ids[0] || "home";
-      for (const id of ids) {
-        const el = document.getElementById(id);
-        if (!el) continue;
-        const rect = el.getBoundingClientRect();
-        if (rect.top <= threshold) {
-          current = id;
+        next = ids[ids.length - 1] || "contact";
+      } else {
+        const threshold = Math.min(220, window.innerHeight * 0.35);
+        for (const id of ids) {
+          const el = document.getElementById(id);
+          if (!el) continue;
+          if (el.getBoundingClientRect().top <= threshold) {
+            next = id;
+          }
         }
       }
-      setActive(current);
+      if (next !== activeRef.current) {
+        activeRef.current = next;
+        setActive(next);
+      }
+    };
+
+    const scheduleUpdate = () => {
+      if (!raf) raf = requestAnimationFrame(updateActive);
     };
 
     updateActive();
-    window.addEventListener("scroll", updateActive, { passive: true });
-    window.addEventListener("resize", updateActive, { passive: true });
+    window.addEventListener("scroll", scheduleUpdate, { passive: true });
+    window.addEventListener("resize", scheduleUpdate, { passive: true });
     return () => {
-      window.removeEventListener("scroll", updateActive);
-      window.removeEventListener("resize", updateActive);
+      cancelAnimationFrame(raf);
+      window.removeEventListener("scroll", scheduleUpdate);
+      window.removeEventListener("resize", scheduleUpdate);
     };
   }, [ids]);
 
@@ -164,288 +200,89 @@ function useActiveSection(ids: string[]) {
 function Header() {
   const active = useActiveSection(NAV_IDS);
   const [scrolled, setScrolled] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 40);
-    onScroll();
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      const next = window.scrollY > 40;
+      setScrolled((prev) => (prev === next ? prev : next));
+    };
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(update);
+    };
+    update();
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("scroll", onScroll);
+    };
   }, []);
 
   return (
-    <header
-      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
-        scrolled
-          ? "backdrop-blur-xl bg-background/85 border-b border-border/80 shadow-lg"
-          : "bg-gradient-to-b from-background/80 to-transparent"
-      }`}
-    >
-      <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-4 px-5 py-3.5 md:px-10">
-        <a href="#home" className="group flex shrink-0 items-center gap-3 whitespace-nowrap">
-          <span
-            className="grid h-9 w-9 sm:h-10 sm:w-10 shrink-0 place-items-center rounded-md border font-display text-sm font-bold tracking-tight"
-            style={{ borderColor: "var(--accent)", color: "var(--accent)" }}
-          >
-            FR
-          </span>
-          <span className="hidden font-display text-sm font-medium tracking-[0.22em] sm:block whitespace-nowrap">
-            FELIX ROYSON
-          </span>
-        </a>
-
-        <PokemonThemeSwitcher activeNavId={active} />
-      </div>
-    </header>
-  );
-}
-
-/* -------------------- POKÉMON THEME SWITCHER & COMPANIONS -------------------- */
-
-type PokeType = {
-  key: Accent;
-  label: string;
-  pokemon: string;
-  id: number;
-  hex: string;
-  sprite: string;
-  ability: string;
-};
-
-const POKE_TYPES: PokeType[] = [
-  {
-    key: "orange",
-    label: "Fire",
-    pokemon: "Charizard",
-    id: 6,
-    hex: "#ff6a2b",
-    sprite: "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-iii/firered-leafgreen/6.png",
-    ability: "Firewall Shield",
-  },
-  {
-    key: "green",
-    label: "Grass",
-    pokemon: "Bulbasaur",
-    id: 1,
-    hex: "#22c96b",
-    sprite: "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-iii/firered-leafgreen/1.png",
-    ability: "Encryption Vines",
-  },
-  {
-    key: "blue",
-    label: "Water",
-    pokemon: "Greninja",
-    id: 658,
-    hex: "#3aa2ff",
-    sprite: "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/658.png",
-    ability: "Water Shuriken Security",
-  },
-  {
-    key: "purple",
-    label: "Ghost",
-    pokemon: "Gengar",
-    id: 94,
-    hex: "#8a5cf6",
-    sprite: "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-iii/firered-leafgreen/94.png",
-    ability: "Shadow Audit",
-  },
-  {
-    key: "gold",
-    label: "Electric",
-    pokemon: "Pikachu",
-    id: 25,
-    hex: "#f5d020",
-    sprite: "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-iii/firered-leafgreen/25.png",
-    ability: "Thunderbolt SOC",
-  },
-  {
-    key: "pink",
-    label: "Psychic",
-    pokemon: "Mewtwo",
-    id: 150,
-    hex: "#ec4899",
-    sprite: "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-iii/firered-leafgreen/150.png",
-    ability: "Psystrike Intel",
-  },
-];
-
-function FireRedPokeball({ size = 48, className = "" }: { size?: number; className?: string }) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 100 100"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      className={`filter drop-shadow-[0_6px_16px_rgba(0,0,0,0.65)] ${className}`}
-    >
-      <defs>
-        <radialGradient id="frRedGrad" cx="30%" cy="30%" r="70%">
-          <stop offset="0%" stopColor="#ff3b3b" />
-          <stop offset="45%" stopColor="#e11d48" />
-          <stop offset="85%" stopColor="#881337" />
-          <stop offset="100%" stopColor="#4c0519" />
-        </radialGradient>
-
-        <radialGradient id="frWhiteGrad" cx="35%" cy="35%" r="65%">
-          <stop offset="0%" stopColor="#ffffff" />
-          <stop offset="55%" stopColor="#f1f5f9" />
-          <stop offset="85%" stopColor="#cbd5e1" />
-          <stop offset="100%" stopColor="#64748b" />
-        </radialGradient>
-      </defs>
-
-      <circle cx="50" cy="50" r="48" fill="#000000" />
-
-      <g transform="rotate(-32 50 50)">
-        <path d="M 4 50 A 46 46 0 0 1 96 50 Z" fill="url(#frRedGrad)" />
-
-        <path d="M 4 50 A 46 46 0 0 0 96 50 Z" fill="url(#frWhiteGrad)" />
-
-        <ellipse cx="26" cy="24" rx="14" ry="7.5" fill="#ffffff" fillOpacity="0.75" transform="rotate(-15 26 24)" />
-        <circle cx="16" cy="32" r="2.8" fill="#ffffff" fillOpacity="0.85" />
-
-        <rect x="4" y="44" width="92" height="12" fill="#090d16" />
-
-        <circle cx="50" cy="50" r="16.5" fill="#090d16" stroke="#000000" strokeWidth="2.5" />
-
-        <circle cx="50" cy="50" r="12" fill="#1e293b" />
-
-        <circle cx="50" cy="50" r="8" fill="#ffffff" stroke="#090d16" strokeWidth="1.5" />
-        <circle cx="47" cy="47" r="2.5" fill="#ffffff" />
-      </g>
-    </svg>
-  );
-}
-
-const Real3DPokeball = FireRedPokeball;
-
-function PokeballIcon({ size = 18, color = "currentColor" }: { size?: number; color?: string }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
-      <circle cx="12" cy="12" r="8.5" stroke={color} strokeWidth="1.5" />
-      <path d="M3.5 12H9.5M14.5 12H20.5" stroke={color} strokeWidth="1.5" strokeLinecap="round" />
-      <circle cx="12" cy="12" r="2.8" stroke={color} strokeWidth="1.5" fill="none" />
-      <circle cx="12" cy="12" r="1.2" fill={color} />
-    </svg>
-  );
-}
-
-
-
-type BattleEffect = {
-  pokemon: string;
-  label: string;
-  hex: string;
-  sprite: string;
-} | null;
-
-function PokemonThemeSwitcher({ activeNavId }: { activeNavId: string }) {
-  const { mode, toggleMode, accent, setAccent } = useTheme();
-  const [battleEffect, setBattleEffect] = useState<BattleEffect>(null);
-  const [menuOpen, setMenuOpen] = useState(false);
-
-  const isDark = mode === "dark";
-  const modePokemon = isDark ? "Lunala" : "Solgaleo";
-  const modeSprite = isDark
-    ? "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/792.png"
-    : "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/791.png";
-  const modeHex = isDark ? "#c9d2ff" : "#f5d020";
-
-  const triggerBattle = (poke: { pokemon: string; label: string; hex: string; sprite: string }) => {
-    setBattleEffect(poke);
-    setTimeout(() => {
-      setBattleEffect(null);
-    }, 2800);
-  };
-
-  const handleToggleMode = () => {
-    toggleMode();
-    const nextIsDark = mode === "dark";
-    triggerBattle({
-      pokemon: nextIsDark ? "Solgaleo" : "Lunala",
-      label: nextIsDark ? "Sun" : "Moon",
-      hex: nextIsDark ? "#f5d020" : "#c9d2ff",
-      sprite: nextIsDark
-        ? "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/791.png"
-        : "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/792.png",
-    });
-  };
-
-  const handleAccentChange = (t: (typeof POKE_TYPES)[0]) => {
-    setAccent(t.key);
-    triggerBattle({
-      pokemon: t.pokemon,
-      label: t.label,
-      hex: t.hex,
-      sprite: t.sprite,
-    });
-  };
-
-  return (
     <>
-      <div className="flex shrink-0 items-center gap-3 sm:gap-4">
-        <nav className="hidden items-center gap-0.5 xl:flex 2xl:gap-1.5">
-          {NAV_LINKS.map((l) => (
-            <a
-              key={l.id}
-              href={`#${l.id}`}
-              className="group relative whitespace-nowrap px-2 py-2 font-mono text-[10px] uppercase tracking-[0.12em] text-muted-foreground transition-colors hover:text-foreground 2xl:px-2.5 2xl:text-[11px] 2xl:tracking-[0.15em]"
+      <header
+        className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
+          scrolled
+            ? "backdrop-blur-xl bg-background/85 border-b border-border/80 shadow-lg"
+            : "bg-gradient-to-b from-background/80 to-transparent"
+        }`}
+      >
+        <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-4 px-5 py-3.5 md:px-10">
+          <a href="#home" className="group flex shrink-0 items-center gap-3 whitespace-nowrap">
+            <span
+              className="grid h-9 w-9 sm:h-10 sm:w-10 shrink-0 place-items-center rounded-md border font-display text-sm font-bold tracking-tight"
+              style={{ borderColor: "var(--accent)", color: "var(--accent)" }}
             >
-              <span className={activeNavId === l.id ? "text-foreground font-semibold" : ""}>
-                {l.label}
-              </span>
-              {activeNavId === l.id && (
-                <motion.span
-                  layoutId="nav-dot"
-                  className="absolute left-1/2 -bottom-0.5 h-1 w-1 -translate-x-1/2 rounded-full"
-                  style={{ background: "var(--accent)" }}
-                />
-              )}
-            </a>
-          ))}
-        </nav>
+              FR
+            </span>
+            <span className="hidden font-display text-sm font-medium tracking-[0.22em] sm:block whitespace-nowrap">
+              FELIX ROYSON
+            </span>
+          </a>
 
-        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-          <PokeButton
-            label={isDark ? "Moon (Lunala)" : "Sun (Solgaleo)"}
-            pokemon={modePokemon}
-            sprite={modeSprite}
-            hex={modeHex}
-            active={true}
-            onClick={handleToggleMode}
-            isThemeToggle
+          <nav
+            aria-label="Primary Navigation"
+            className="hidden items-center gap-1 lg:flex 2xl:gap-2"
           >
-            {isDark ? <PokeMoonIcon size={18} /> : <PokeSunIcon size={18} />}
-          </PokeButton>
-          {POKE_TYPES.map((t) => {
-            const active = accent === t.key;
-            return (
-              <PokeButton
-                key={t.key}
-                label={t.label}
-                pokemon={t.pokemon}
-                sprite={t.sprite}
-                hex={t.hex}
-                active={active}
-                onClick={() => handleAccentChange(t)}
-              />
-            );
-          })}
+            {NAV_LINKS.map((l) => (
+              <a
+                key={l.id}
+                href={`#${l.id}`}
+                className="nav-glitch-link group relative whitespace-nowrap px-2.5 py-2 font-mono text-[10.5px] uppercase tracking-[0.14em] text-muted-foreground transition-colors hover:text-foreground 2xl:px-3 2xl:text-[11px] 2xl:tracking-[0.16em]"
+              >
+                <span
+                  data-text={l.label}
+                  className={`nav-glitch ${active === l.id ? "text-foreground font-semibold" : ""}`}
+                >
+                  {l.label}
+                </span>
+                {active === l.id && (
+                  <motion.span
+                    layoutId="nav-dot"
+                    className="absolute left-1/2 -bottom-0.5 h-1 w-1 -translate-x-1/2 rounded-full"
+                    style={{ background: "var(--accent)" }}
+                  />
+                )}
+              </a>
+            ))}
+          </nav>
 
-          {/* Compact Nav Menu Button for < xl screens */}
+          {/* Compact Nav Menu Button for < lg screens */}
           <button
             type="button"
             onClick={() => setMenuOpen((v) => !v)}
             aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"}
             aria-expanded={menuOpen}
-            className="ml-1 grid h-9 w-9 place-items-center rounded-full border border-border bg-card/80 text-foreground transition-colors hover:border-accent hover:text-accent xl:hidden cursor-pointer"
+            className="grid h-9 w-9 place-items-center rounded-full border border-border bg-card/80 text-foreground transition-colors hover:border-accent hover:text-accent lg:hidden cursor-pointer"
           >
             {menuOpen ? <X size={16} /> : <Menu size={16} />}
           </button>
         </div>
-      </div>
+      </header>
 
-      {/* Responsive Dropdown Navigation Drawer (< xl) */}
+      {/* Responsive Dropdown Navigation Drawer (< lg) */}
       <AnimatePresence>
         {menuOpen && (
           <motion.div
@@ -453,11 +290,11 @@ function PokemonThemeSwitcher({ activeNavId }: { activeNavId: string }) {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.18 }}
-            className="fixed inset-x-0 top-[64px] z-40 border-b border-border bg-background/95 px-6 py-4 backdrop-blur-xl shadow-2xl xl:hidden"
+            className="fixed inset-x-0 top-[64px] z-40 border-b border-border bg-background/95 px-6 py-4 backdrop-blur-xl shadow-2xl lg:hidden"
           >
             <div className="mx-auto grid max-w-[1600px] grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-5">
               {NAV_LINKS.map((l) => {
-                const isActive = activeNavId === l.id;
+                const isActive = active === l.id;
                 return (
                   <a
                     key={l.id}
@@ -483,512 +320,7 @@ function PokemonThemeSwitcher({ activeNavId }: { activeNavId: string }) {
           </motion.div>
         )}
       </AnimatePresence>
-
-      <PokemonBattleOverlay
-        battleEffect={battleEffect}
-        onClose={() => setBattleEffect(null)}
-      />
     </>
-  );
-}
-
-function PokemonBattleOverlay({
-  battleEffect,
-  onClose,
-}: {
-  battleEffect: BattleEffect;
-  onClose: () => void;
-}) {
-  if (!battleEffect || typeof document === "undefined") return null;
-
-  return createPortal(
-    <div className="pointer-events-none fixed inset-0 z-[999999] flex items-center justify-center overflow-hidden font-mono bg-background/85 backdrop-blur-xl">
-      {/* Background Cyber Matrix Grid */}
-      <div className="absolute inset-0 grid-bg opacity-40" />
-
-      {/* Cyber HUD Ambient Flash */}
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: [0, 0.8, 0.3, 0] }}
-        transition={{ duration: 2.4, times: [0, 0.3, 0.7, 1] }}
-        className="absolute inset-0 z-10"
-        style={{
-          background: `radial-gradient(circle at 50% 45%, ${battleEffect.hex}cc 0%, ${battleEffect.hex}44 45%, transparent 80%)`,
-        }}
-      />
-
-      {/* ================= CYBERSECURITY HUD CUT-IN STRIPE ================= */}
-      <motion.div
-        initial={{ x: "-100%" }}
-        animate={{ x: ["-100%", "0%", "0%", "100%"] }}
-        transition={{ duration: 1.35, times: [0, 0.25, 0.75, 1], ease: "easeInOut" }}
-        className="absolute inset-x-0 top-1/2 -translate-y-1/2 z-30 flex h-36 items-center border-y-2 backdrop-blur-2xl shadow-[0_0_50px_rgba(0,0,0,0.9)] overflow-hidden"
-        style={{
-          borderColor: battleEffect.hex,
-          background: `linear-gradient(90deg, #090d16 0%, color-mix(in oklab, ${battleEffect.hex} 35%, #090d16) 35%, color-mix(in oklab, ${battleEffect.hex} 50%, #090d16) 65%, #090d16 100%)`,
-        }}
-      >
-        {/* Animated Cyber Grid Lines */}
-        <div className="absolute inset-0 opacity-20 bg-[repeating-linear-gradient(90deg,transparent,transparent_16px,#ffffff_16px,#ffffff_17px)] animate-marquee-slow" />
-        <div className="absolute inset-0 opacity-25 bg-[linear-gradient(to_bottom,transparent_50%,rgba(0,0,0,0.8)_51%)] bg-[length:100%_4px]" />
-
-        <div className="relative mx-auto flex w-full max-w-[1400px] items-center justify-between px-10">
-          {/* Left: Security Researcher Avatar Badge */}
-          <div className="flex items-center gap-6">
-            {/* Cyber Shield Badge */}
-            <div
-              className="relative flex h-20 w-20 items-center justify-center rounded-xl border-2 bg-surface-1 shadow-[0_0_20px_rgba(0,0,0,0.8)] overflow-hidden"
-              style={{ borderColor: battleEffect.hex }}
-            >
-              <div className="absolute inset-0 bg-grid-white/10" />
-              <ShieldCheck size={38} style={{ color: battleEffect.hex }} className="animate-pulse" />
-              <span
-                className="absolute bottom-1 font-mono text-[9px] font-black uppercase tracking-widest px-1 rounded"
-                style={{ background: battleEffect.hex, color: "#000000" }}
-              >
-                SOC-X
-              </span>
-            </div>
-
-            {/* Cyber HUD Text Info */}
-            <div className="flex flex-col">
-              <span className="font-display text-3xl font-black uppercase tracking-wider text-foreground drop-shadow-[0_2px_12px_rgba(0,0,0,0.9)] md:text-4xl">
-                <span style={{ color: battleEffect.hex }}>{battleEffect.pokemon.toUpperCase()}</span>! I CHOOSE YOU!
-              </span>
-            </div>
-          </div>
-
-          {/* Right: Cyber HUD Lock-on Target & Spinning 3D Pokeball */}
-          <div className="relative flex items-center justify-center">
-            <div
-              className="absolute h-20 w-20 rounded-full border border-dashed animate-spin-slow"
-              style={{ borderColor: `${battleEffect.hex}88` }}
-            />
-            <Real3DPokeball size={44} className="animate-spin" />
-          </div>
-        </div>
-      </motion.div>
-
-      {/* 1. Real 3D Pokéball Throw Arc */}
-      <motion.div
-        initial={{ x: "-30vw", y: "20vh", rotate: 0, scale: 0.6, opacity: 0 }}
-        animate={{
-          x: ["-30vw", "0vw"],
-          y: ["20vh", "-10vh", "0vh"],
-          rotate: [0, 720, 1080],
-          scale: [0.6, 1.8, 1],
-          opacity: [0, 1, 1, 0],
-        }}
-        transition={{ delay: 0.6, duration: 0.6, times: [0, 0.2, 0.85, 1], ease: "easeOut" }}
-        className="absolute z-50 flex h-20 w-20 items-center justify-center"
-      >
-        <Real3DPokeball size={64} />
-      </motion.div>
-
-      {/* 2. Open Pokéball Flash Explosion at Center */}
-      <motion.div
-        initial={{ scale: 0, opacity: 0 }}
-        animate={{ scale: [0, 2.8, 0], opacity: [0, 1, 0] }}
-        transition={{ delay: 1.15, duration: 0.5 }}
-        className="absolute z-50 h-44 w-44 rounded-full"
-        style={{
-          background: `radial-gradient(circle, #ffffff 0%, ${battleEffect.hex} 65%, transparent 100%)`,
-          boxShadow: `0 0 120px ${battleEffect.hex}`,
-        }}
-      />
-
-      {/* 3. Emerging Pokémon Sprite in Center Section */}
-      <motion.div
-        initial={{ scale: 0, opacity: 0, y: 40 }}
-        animate={{ scale: [0, 1.6, 1.3], opacity: [0, 1, 1, 0], y: [40, -16, 0] }}
-        transition={{ delay: 1.2, duration: 1.45, times: [0, 0.35, 0.75, 1] }}
-        className="relative z-50 flex flex-col items-center justify-center"
-      >
-        <img
-          src={battleEffect.sprite}
-          alt={battleEffect.pokemon}
-          className="h-44 w-44 object-contain image-rendering-pixelated filter drop-shadow-[0_16px_32px_rgba(0,0,0,0.9)]"
-        />
-        {/* Shockwave Ring */}
-        <motion.div
-          initial={{ scale: 0.2, opacity: 1 }}
-          animate={{ scale: 2.8, opacity: 0 }}
-          transition={{ delay: 1.25, duration: 0.75 }}
-          className="absolute h-52 w-52 rounded-full border-4"
-          style={{ borderColor: battleEffect.hex }}
-        />
-      </motion.div>
-
-      {/* 4. GBA Battle Status Message Banner */}
-      <motion.div
-        initial={{ y: 90, opacity: 0 }}
-        animate={{ y: [90, 0, 0, 90], opacity: [0, 1, 1, 0] }}
-        transition={{ delay: 1.1, duration: 1.5, times: [0, 0.25, 0.8, 1] }}
-        className="absolute bottom-8 z-[105] flex items-center gap-4 rounded-xl border-4 bg-background/95 px-8 py-4 shadow-[8px_8px_0px_rgba(0,0,0,0.85)] backdrop-blur-2xl font-mono"
-        style={{ borderColor: battleEffect.hex }}
-      >
-        <Real3DPokeball size={36} />
-        <div className="flex flex-col">
-          <span className="font-mono text-lg font-extrabold uppercase tracking-wider text-foreground">
-            <span style={{ color: battleEffect.hex }}>{battleEffect.pokemon.toUpperCase()}</span>! I CHOOSE YOU!
-          </span>
-        </div>
-      </motion.div>
-    </div>,
-    document.body
-  );
-}
-
-function PokeButton({
-  hex,
-  active,
-  label,
-  pokemon,
-  sprite,
-  onClick,
-  isThemeToggle = false,
-  children,
-}: {
-  hex: string;
-  active: boolean;
-  label: string;
-  pokemon?: string;
-  sprite?: string;
-  onClick: () => void;
-  isThemeToggle?: boolean;
-  children?: React.ReactNode;
-}) {
-  const ref = useRef<HTMLButtonElement>(null);
-  const [hover, setHover] = useState(false);
-  const [spriteError, setSpriteError] = useState(false);
-
-  useEffect(() => {
-    setSpriteError(false);
-  }, [sprite]);
-
-  // magnetic pull
-  const onMove = (e: React.MouseEvent) => {
-    const el = ref.current;
-    if (!el) return;
-    const r = el.getBoundingClientRect();
-    const x = e.clientX - (r.left + r.width / 2);
-    const y = e.clientY - (r.top + r.height / 2);
-    el.style.transform = `translate(${x * 0.2}px, ${y * 0.2}px)`;
-  };
-  const onLeave = () => {
-    setHover(false);
-    if (ref.current) ref.current.style.transform = "";
-  };
-
-  const ambient = `radial-gradient(circle at 50% 50%, ${hex}66, transparent 75%)`;
-  const isRevealed = active || hover;
-
-  if (isThemeToggle) {
-    return (
-      <div className="relative">
-        <span
-          aria-hidden
-          className="pointer-events-none absolute -inset-2 rounded-full transition-opacity duration-500"
-          style={{ background: ambient, opacity: hover ? 0.8 : 0.45, filter: "blur(6px)" }}
-        />
-        <button
-          ref={ref}
-          type="button"
-          aria-label={label}
-          onClick={onClick}
-          onMouseMove={onMove}
-          onMouseEnter={() => setHover(true)}
-          onMouseLeave={onLeave}
-          className="relative flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border backdrop-blur-md transition-all duration-300 overflow-hidden"
-          style={{
-            borderColor: hover ? hex : `${hex}99`,
-            background: `radial-gradient(circle at 50% 40%, ${hex}28, color-mix(in oklab, var(--background) 65%, transparent))`,
-            boxShadow: hover
-              ? `inset 0 0 10px ${hex}44, 0 4px 14px -6px ${hex}66`
-              : `inset 0 0 6px ${hex}22`,
-            color: "var(--foreground)",
-          }}
-          title={label}
-        >
-          {sprite && !spriteError ? (
-            <div className="flex h-full w-full items-center justify-center p-0.5">
-              <motion.img
-                key={pokemon}
-                initial={false}
-                animate={{ opacity: 1, scale: 1 }}
-                src={sprite}
-                alt={pokemon}
-                onError={() => setSpriteError(true)}
-                className="max-h-8 max-w-8 object-contain object-center filter drop-shadow-[0_2px_4px_rgba(0,0,0,0.5)] image-rendering-pixelated"
-              />
-            </div>
-          ) : (
-            children
-          )}
-        </button>
-      </div>
-    );
-  }
-
-  return (
-    <div className="relative">
-      {/* ambient glow */}
-      <span
-        aria-hidden
-        className="pointer-events-none absolute -inset-2 rounded-full transition-opacity duration-500"
-        style={{
-          background: ambient,
-          opacity: isRevealed ? 0.85 : 0.25,
-          filter: "blur(8px)",
-        }}
-      />
-      {/* pulse ring when active */}
-      {active && (
-        <span
-          aria-hidden
-          className="pointer-events-none absolute inset-0 rounded-full animate-poke-ring"
-          style={{ boxShadow: `0 0 0 2px ${hex}` }}
-        />
-      )}
-
-      <button
-        ref={ref}
-        type="button"
-        aria-label={`${pokemon || label} Theme`}
-        aria-pressed={active}
-        onClick={onClick}
-        onMouseMove={onMove}
-        onMouseEnter={() => setHover(true)}
-        onMouseLeave={onLeave}
-        className={`relative flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border backdrop-blur-md transition-all duration-300 ease-out overflow-hidden ${active ? "animate-poke-breath" : ""
-          }`}
-        style={{
-          borderColor: active ? hex : hover ? `${hex}aa` : "color-mix(in oklab, var(--foreground) 14%, transparent)",
-          background: active
-            ? `radial-gradient(circle at 50% 40%, ${hex}33, color-mix(in oklab, var(--background) 75%, transparent))`
-            : hover
-              ? `radial-gradient(circle at 50% 40%, ${hex}22, color-mix(in oklab, var(--background) 65%, transparent))`
-              : "color-mix(in oklab, var(--background) 55%, transparent)",
-          boxShadow: active
-            ? `inset 0 0 12px ${hex}55, 0 6px 20px -6px ${hex}80`
-            : hover
-              ? `inset 0 0 10px ${hex}33, 0 4px 14px -6px ${hex}55`
-              : `inset 0 0 6px ${hex}18`,
-          color: isRevealed ? hex : "var(--foreground)",
-        }}
-      >
-        {isRevealed && sprite && pokemon && !spriteError ? (
-          <div className="flex h-full w-full items-center justify-center p-1">
-            <motion.img
-              key={pokemon}
-              initial={false}
-              animate={{ opacity: 1, scale: 1 }}
-              src={sprite}
-              alt={pokemon}
-              onError={() => setSpriteError(true)}
-              className="max-h-7 max-w-7 object-contain object-center filter drop-shadow-[0_2px_4px_rgba(0,0,0,0.5)] image-rendering-pixelated"
-            />
-          </div>
-        ) : (
-          <PokeballIcon size={18} color={hex} />
-        )}
-      </button>
-    </div>
-  );
-}
-
-function PokemonCompanionWidget() {
-  const { accent, setAccent } = useTheme();
-  const [collapsed, setCollapsed] = useState(false);
-  const [cheering, setCheering] = useState(false);
-
-  const activePoke = POKE_TYPES.find((t) => t.key === accent) || POKE_TYPES[0];
-
-  const handleSparkle = () => {
-    setCheering(true);
-    setTimeout(() => setCheering(false), 1200);
-  };
-
-  return (
-    <aside aria-label="Pokémon Security Partner" className="fixed bottom-5 right-5 z-40 flex flex-col items-end gap-2 font-mono">
-      <AnimatePresence>
-        {!collapsed && (
-          <motion.div
-            initial={{ opacity: 0, scale: 0.85, y: 16 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.85, y: 16 }}
-            className="relative flex items-center gap-3.5 rounded-lg border-2 bg-background/95 p-3 shadow-[6px_6px_0px_rgba(0,0,0,0.6)] backdrop-blur-xl transition-all"
-            style={{
-              borderColor: activePoke.hex,
-            }}
-          >
-            {/* GBA Vintage Pixel Sprite Button */}
-            <button
-              onClick={handleSparkle}
-              title={`Click ${activePoke.pokemon} to cheer!`}
-              className="relative group flex h-14 w-14 items-center justify-center rounded border bg-surface-1/80 p-1 transition-transform hover:scale-105 active:scale-95"
-              style={{ borderColor: `${activePoke.hex}88` }}
-            >
-              <motion.img
-                key={activePoke.key}
-                src={activePoke.sprite}
-                alt={activePoke.pokemon}
-                animate={cheering ? { y: [-6, 0, -6], rotate: [0, -8, 8, 0] } : { y: [0, -2, 0] }}
-                transition={{ duration: cheering ? 0.35 : 1.8, repeat: cheering ? 3 : Infinity }}
-                className="h-12 w-12 object-contain image-rendering-pixelated filter drop-shadow-[2px_2px_0px_rgba(0,0,0,0.7)]"
-              />
-              <span
-                className="absolute -top-1.5 -right-1.5 flex h-4.5 w-4.5 items-center justify-center rounded text-[9px] font-bold text-background shadow"
-                style={{ background: activePoke.hex }}
-              >
-                ★
-              </span>
-            </button>
-
-            {/* FireRed GBA Status Box */}
-            <div className="flex flex-col pr-1 min-w-[150px]">
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-mono text-xs font-extrabold uppercase tracking-wider text-foreground">
-                  {activePoke.pokemon}
-                </span>
-                <span className="font-mono text-[10px] font-bold text-emerald-400">
-                  :L100
-                </span>
-              </div>
-
-              {/* GBA HP Bar */}
-              <div className="mt-1 flex items-center gap-1.5">
-                <span className="font-mono text-[9px] font-bold text-muted-foreground">HP</span>
-                <div className="h-2 flex-1 rounded-sm border border-foreground/30 bg-muted/60 p-0.5">
-                  <div className="h-full w-full rounded-xs bg-emerald-500 shadow-[inset_0_1px_0_rgba(255,255,255,0.4)]" />
-                </div>
-              </div>
-
-              <span className="font-mono text-[9.5px] text-muted-foreground mt-1 tracking-tight">
-                {activePoke.ability}
-              </span>
-
-              {/* Pokéball Switcher */}
-              <div className="mt-2 flex items-center gap-1.5">
-                {POKE_TYPES.map((t) => (
-                  <button
-                    key={t.key}
-                    onClick={() => setAccent(t.key)}
-                    title={`Switch partner to ${t.pokemon} (${t.label})`}
-                    className={`h-3 w-3 rounded-full transition-all ${accent === t.key ? "scale-125 ring-2 ring-foreground" : "opacity-40 hover:opacity-100"
-                      }`}
-                    style={{ background: t.hex }}
-                  />
-                ))}
-              </div>
-            </div>
-
-            {/* Minimize button */}
-            <button
-              onClick={() => setCollapsed(true)}
-              className="ml-0.5 text-muted-foreground transition-colors hover:text-foreground p-1 text-xs"
-              title="Minimize GBA Companion"
-            >
-              ✕
-            </button>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* Floating Toggle Icon when collapsed */}
-      {collapsed && (
-        <motion.button
-          initial={{ scale: 0 }}
-          animate={{ scale: 1 }}
-          onClick={() => setCollapsed(false)}
-          className="group flex h-12 w-12 items-center justify-center rounded-lg border-2 bg-background/95 shadow-[4px_4px_0px_rgba(0,0,0,0.6)] transition-transform hover:scale-110"
-          style={{ borderColor: activePoke.hex }}
-          title={`Summon ${activePoke.pokemon}`}
-        >
-          <img
-            src={activePoke.sprite}
-            alt={activePoke.pokemon}
-            className="h-9 w-9 object-contain image-rendering-pixelated filter drop-shadow-[2px_2px_0px_rgba(0,0,0,0.6)]"
-          />
-        </motion.button>
-      )}
-    </aside>
-  );
-}
-
-/* -------------------- POKÉMON ICONS (custom SVG) -------------------- */
-
-function FireIcon({ size = 18 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M12 3c1.2 3 4.5 4.2 4.5 8.5a4.5 4.5 0 1 1-9 0c0-1.6.7-2.6 1.7-3.4-.1 1.4.7 2.2 1.5 2.2 1 0 1.4-.9 1-2C11.2 6.6 11 4.8 12 3z"
-        fill="currentColor" opacity="0.95" />
-    </svg>
-  );
-}
-function GrassIcon({ size = 18 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M12 3c5 2 8 5.5 8 10 0 4.5-3.6 8-8 8s-8-3.5-8-8c0-1.6.4-3 1.1-4.2C7.2 10.6 9.4 11 12 11c0-3 0-6 0-8z"
-        fill="currentColor" opacity="0.95" />
-      <path d="M12 21V11" stroke="rgba(0,0,0,0.35)" strokeWidth="1.2" />
-    </svg>
-  );
-}
-function WaterIcon({ size = 18 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M12 2.5c-4 5.5-6.5 9-6.5 12a6.5 6.5 0 0 0 13 0c0-3-2.5-6.5-6.5-12z"
-        fill="currentColor" opacity="0.95" />
-    </svg>
-  );
-}
-function DarkIcon({ size = 18 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
-      <circle cx="12" cy="12" r="9" fill="currentColor" opacity="0.95" />
-      <path d="M14.5 4.5a7.5 7.5 0 0 0 0 15 8 8 0 0 1 0-15z" fill="rgba(255,255,255,0.18)" />
-    </svg>
-  );
-}
-function ElectricIcon({ size = 18 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" strokeLinejoin="round">
-      <path d="M13 2 4 14h6l-1 8 9-12h-6l1-8z" fill="currentColor" opacity="0.95" />
-    </svg>
-  );
-}
-function PsychicIcon({ size = 18 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-      <circle cx="12" cy="12" r="7" />
-      <circle cx="12" cy="12" r="2.5" fill="currentColor" />
-      <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
-    </svg>
-  );
-}
-function DragonIcon({ size = 18 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M6 18C4 16 3 13 4 10C5 7 8 5 12 5C16 5 19 7 20 10C21 13 20 16 18 18" />
-      <path d="M12 5V21" />
-      <path d="M8 12L12 8L16 12" />
-    </svg>
-  );
-}
-function PokeSunIcon({ size = 18 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round">
-      <circle cx="12" cy="12" r="4" />
-      <path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4" />
-    </svg>
-  );
-}
-function PokeMoonIcon({ size = 18 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" />
-    </svg>
   );
 }
 
@@ -1020,7 +352,7 @@ function SocialRail() {
     { icon: Phone, href: CONTACT.whatsapp, label: "WhatsApp" },
   ];
   return (
-    <div className="fixed left-6 top-1/2 z-40 hidden -translate-y-1/2 flex-col items-center gap-5 2xl:flex">
+    <div className="fixed left-3.5 xl:left-5 top-1/2 z-40 hidden -translate-y-1/2 flex-col items-center gap-4 lg:flex">
       {items.map((it) => (
         <a
           key={it.label}
@@ -1089,23 +421,20 @@ function Hero() {
     target: ref,
     offset: ["start start", "end start"],
   });
-  const y = useTransform(scrollYProgress, [0, 1], [0, 150]);
-  const rotateX = useTransform(scrollYProgress, [0, 1], [0, 22]);
-  const scale = useTransform(scrollYProgress, [0, 1], [1, 0.86]);
-  const opacity = useTransform(scrollYProgress, [0, 0.9], [1, 0]);
+  const y = useTransform(scrollYProgress, [0, 1], [0, 48]);
+  const opacity = useTransform(scrollYProgress, [0, 0.92], [1, 0.15]);
 
   return (
     <section
       id="home"
       ref={ref}
       className="relative flex min-h-screen flex-col justify-between overflow-hidden pt-24 pb-20 max-w-full"
-      style={{ perspective: "1400px" }}
     >
       <CyberBackdrop />
 
       <motion.div
-        style={{ y, rotateX, scale, opacity, transformStyle: "preserve-3d", transformOrigin: "50% 100%" }}
-        className="relative mx-auto grid max-w-[1600px] grid-cols-1 gap-10 px-6 pt-8 md:px-10 lg:px-12 2xl:pl-28 2xl:pr-12 lg:grid-cols-[1.15fr_1fr] lg:pt-12 overflow-hidden"
+        style={{ y, opacity }}
+        className="relative mx-auto grid max-w-[1600px] grid-cols-1 gap-10 px-6 pt-8 md:px-10 lg:pl-20 lg:pr-10 xl:pl-24 xl:pr-12 lg:grid-cols-[1.15fr_1fr] lg:pt-12 overflow-hidden"
       >
         <div className="flex flex-col justify-center min-w-0">
           <motion.div
@@ -1118,16 +447,113 @@ function Hero() {
             <span className="text-accent">I'm Felix Royson</span>
           </motion.div>
 
-          <h1 className="font-display text-[12vw] leading-[0.92] font-bold tracking-[-0.04em] md:text-[7.5vw] lg:text-[5.2vw] xl:text-[5.5vw] 2xl:text-[6vw] max-w-full overflow-hidden break-words">
-            <SplitLine delay={0.1}>CYBERSECURITY</SplitLine>
-            <br />
-            <SplitLine delay={0.25}>ENGINEER.</SplitLine>
-            <br />
-            <span className="text-accent">
-              <SplitLine delay={0.4}>RESEARCHER.</SplitLine>
-            </span>
-            <br />
-            <SplitLine delay={0.55}>BUILDER.</SplitLine>
+          <h1
+            aria-label="Cybersecurity Engineer. Researcher. Builder."
+            className="w-full max-w-[680px] select-none"
+          >
+            <span className="sr-only">CYBERSECURITY ENGINEER. RESEARCHER. BUILDER.</span>
+            <div className="flex flex-col">
+              <div className="h-[54px] sm:h-[68px] md:h-[78px] lg:h-[78px] xl:h-[92px]">
+                <TechText
+                  text="CYBERSECURITY"
+                  referenceText="CYBERSECURITY"
+                  fontFamily='"Space Grotesk", ui-sans-serif, system-ui, sans-serif'
+                  fontWeight={700}
+                  fontSize={106}
+                  letterSpacing={-0.04}
+                  align="left"
+                  accentColor="var(--accent)"
+                  dashLength={4}
+                  dashGap={2.5}
+                  strokeWidth={1.6}
+                  reveal="letter"
+                  specks={12}
+                  selection
+                  labels
+                  draggable
+                  bounce={0.45}
+                  sweep={false}
+                  clickKick
+                  intro="metrics"
+                  introDuration={1.3}
+                  className="text-foreground"
+                />
+              </div>
+              <div className="-mt-1 h-[54px] sm:-mt-1.5 sm:h-[68px] md:h-[78px] lg:-mt-2 lg:h-[78px] xl:-mt-2.5 xl:h-[92px]">
+                <TechText
+                  text="ENGINEER."
+                  referenceText="CYBERSECURITY"
+                  fontFamily='"Space Grotesk", ui-sans-serif, system-ui, sans-serif'
+                  fontWeight={700}
+                  fontSize={106}
+                  letterSpacing={-0.04}
+                  align="left"
+                  accentColor="var(--accent)"
+                  dashLength={4}
+                  dashGap={2.5}
+                  strokeWidth={1.6}
+                  reveal="letter"
+                  specks={12}
+                  selection
+                  labels
+                  draggable
+                  bounce={0.45}
+                  sweep={false}
+                  clickKick
+                  intro="metrics"
+                  introDuration={1.45}
+                  className="text-foreground"
+                />
+              </div>
+              <div className="my-0.5 flex items-center pl-1 sm:my-1">
+                <SplitFlapText
+                  words={["RESEARCHER.", "UI/UX DESIGNER.", "QA ANALYST.", "PENTESTER.", "SOC ANALYST.","DEVELOPER."]}
+                  padTo={11}
+                  align="left"
+                  fontSize="clamp(28px, 4.15vw, 58px)"
+                  gap="1px"
+                  tileRadius={0}
+                  tileColor="transparent"
+                  textColor="var(--accent)"
+                  tileStyle="minimal"
+                  flipDuration={0.09}
+                  stagger={0.04}
+                  flipsPerChar={6}
+                  cycleDelay={2400}
+                  charset="ABCDEFGHIJKLMNOPQRSTUVWXYZ."
+                  depth={0.35}
+                  glare={0}
+                  order="left"
+                  intro
+                />
+              </div>
+              <div className="-mt-1 h-[54px] sm:-mt-1.5 sm:h-[68px] md:h-[78px] lg:-mt-2 lg:h-[78px] xl:-mt-2.5 xl:h-[92px]">
+                <TechText
+                  text="BUILDER."
+                  referenceText="CYBERSECURITY"
+                  fontFamily='"Space Grotesk", ui-sans-serif, system-ui, sans-serif'
+                  fontWeight={700}
+                  fontSize={106}
+                  letterSpacing={-0.04}
+                  align="left"
+                  accentColor="var(--accent)"
+                  dashLength={4}
+                  dashGap={2.5}
+                  strokeWidth={1.6}
+                  reveal="letter"
+                  specks={12}
+                  selection
+                  labels
+                  draggable
+                  bounce={0.45}
+                  sweep={false}
+                  clickKick
+                  intro="metrics"
+                  introDuration={1.75}
+                  className="text-foreground"
+                />
+              </div>
+            </div>
           </h1>
 
           <motion.div
@@ -1143,17 +569,29 @@ function Hero() {
             </p>
             <div className="flex flex-wrap items-center gap-5 pt-1">
               <MagneticButton>
-                <a
+                <SpecularButton
                   href="#work"
-                  className="group inline-flex items-center gap-3 rounded-full border-2 px-6 py-3 font-mono text-[11px] uppercase tracking-[0.25em] transition-all hover:glow-accent"
-                  style={{ borderColor: "var(--accent)", color: "var(--accent)" }}
+                  size="sm"
+                  radius={999}
+                  tint="#39e75f"
+                  tintOpacity={0.07}
+                  blur={8}
+                  textColor="#39e75f"
+                  lineColor="#39ff14"
+                  baseColor="#1a472a"
+                  intensity={1.15}
+                  idleIntensity={0.45}
+                  thickness={1.4}
+                  glow={1.1}
+                  autoAnimate
+                  className="group !px-6 !py-3 font-mono !text-[11px] uppercase !tracking-[0.25em]"
                 >
                   Explore My Work
                   <ArrowRight
                     size={14}
                     className="transition-transform group-hover:translate-x-1"
                   />
-                </a>
+                </SpecularButton>
               </MagneticButton>
               <a
                 href={CONTACT.resume}
@@ -1201,46 +639,300 @@ function SplitLine({ children, delay = 0 }: { children: string; delay?: number }
   );
 }
 
+function playCyberGlitchSfx(
+  ctx: AudioContext,
+  direction: "enter" | "exit"
+) {
+  try {
+    if (ctx.state === "suspended") {
+      void ctx.resume();
+    }
+    if (ctx.state !== "running") return;
+
+    const now = ctx.currentTime;
+    const isEnter = direction === "enter";
+
+    // 1. Stuttered digital glitch noise burst
+    const duration = isEnter ? 0.11 : 0.065;
+    const bufferSize = Math.floor(ctx.sampleRate * duration);
+    const noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const data = noiseBuffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+      data[i] = Math.random() * 2 - 1;
+    }
+
+    const noise = ctx.createBufferSource();
+    noise.buffer = noiseBuffer;
+
+    const bandpass = ctx.createBiquadFilter();
+    bandpass.type = "bandpass";
+    bandpass.Q.setValueAtTime(3.2, now);
+    bandpass.frequency.setValueAtTime(isEnter ? 1700 : 2800, now);
+    bandpass.frequency.exponentialRampToValueAtTime(
+      isEnter ? 4200 : 950,
+      now + duration
+    );
+
+    const noiseGain = ctx.createGain();
+    noiseGain.gain.setValueAtTime(0.001, now);
+    if (isEnter) {
+      noiseGain.gain.linearRampToValueAtTime(0.075, now + 0.012);
+      noiseGain.gain.linearRampToValueAtTime(0.012, now + 0.042);
+      noiseGain.gain.linearRampToValueAtTime(0.06, now + 0.062);
+      noiseGain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+    } else {
+      noiseGain.gain.linearRampToValueAtTime(0.045, now + 0.01);
+      noiseGain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+    }
+
+    noise.connect(bandpass);
+    bandpass.connect(noiseGain);
+    noiseGain.connect(ctx.destination);
+    noise.start(now);
+    noise.stop(now + duration + 0.01);
+
+    // 2. Restrained scanner frequency sweep
+    const sweep = ctx.createOscillator();
+    const sweepFilter = ctx.createBiquadFilter();
+    const sweepGain = ctx.createGain();
+    const sweepLen = isEnter ? 0.18 : 0.13;
+
+    sweep.type = "sawtooth";
+    sweep.frequency.setValueAtTime(isEnter ? 240 : 480, now);
+    sweep.frequency.exponentialRampToValueAtTime(
+      isEnter ? 620 : 155,
+      now + sweepLen
+    );
+
+    sweepFilter.type = "lowpass";
+    sweepFilter.frequency.setValueAtTime(1450, now);
+
+    sweepGain.gain.setValueAtTime(0.001, now);
+    sweepGain.gain.linearRampToValueAtTime(isEnter ? 0.04 : 0.025, now + 0.02);
+    sweepGain.gain.exponentialRampToValueAtTime(0.0001, now + sweepLen);
+
+    sweep.connect(sweepFilter);
+    sweepFilter.connect(sweepGain);
+    sweepGain.connect(ctx.destination);
+    sweep.start(now);
+    sweep.stop(now + sweepLen + 0.01);
+
+    // 3. Crisp HUD lock-on micro-ping on enter
+    if (isEnter) {
+      const ping = ctx.createOscillator();
+      const pingGain = ctx.createGain();
+      ping.type = "sine";
+      ping.frequency.setValueAtTime(1040, now + 0.085);
+      ping.frequency.exponentialRampToValueAtTime(1480, now + 0.14);
+
+      pingGain.gain.setValueAtTime(0.0001, now + 0.085);
+      pingGain.gain.linearRampToValueAtTime(0.032, now + 0.095);
+      pingGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
+
+      ping.connect(pingGain);
+      pingGain.connect(ctx.destination);
+      ping.start(now + 0.085);
+      ping.stop(now + 0.17);
+    }
+  } catch {
+    // Ignore Web Audio restrictions cleanly
+  }
+}
+
 function PortraitFrame() {
   const ref = useRef<HTMLDivElement>(null);
   const rx = useSpring(0, { stiffness: 120, damping: 18 });
   const ry = useSpring(0, { stiffness: 120, damping: 18 });
 
+  const [isHovered, setIsHovered] = useState(false);
+  const [isTapped, setIsTapped] = useState(false);
+  const [isTouchDevice, setIsTouchDevice] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(false);
+  const [soundEnabled, setSoundEnabled] = useState(true);
+  const [scanPhase, setScanPhase] = useState<"idle" | "enter" | "exit">("idle");
+  const [scanRunId, setScanRunId] = useState(0);
+
+  const lastPointerTypeRef = useRef<string>("mouse");
+  const scanTimerRef = useRef<number | null>(null);
+  const audioCtxRef = useRef<AudioContext | null>(null);
+
+  const isHacker = isHovered || isTapped;
+
+  const ensureAudioContext = (): AudioContext | null => {
+    if (typeof window === "undefined") return null;
+    if (!audioCtxRef.current) {
+      const Ctx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (Ctx) {
+        audioCtxRef.current = new Ctx();
+      }
+    }
+    if (audioCtxRef.current && audioCtxRef.current.state === "suspended") {
+      void audioCtxRef.current.resume();
+    }
+    return audioCtxRef.current;
+  };
+
+  // Preload both portrait states & unlock Web Audio on first user gesture
+  useEffect(() => {
+    const preloadDefault = new Image();
+    preloadDefault.src = portrait;
+    const preloadHacker = new Image();
+    preloadHacker.src = hackerPortrait;
+
+    const motionMq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const touchMq = window.matchMedia("(hover: none), (pointer: coarse)");
+
+    const updatePrefs = () => {
+      setReducedMotion(motionMq.matches);
+      setIsTouchDevice(touchMq.matches);
+    };
+    updatePrefs();
+
+    const onFirstTouch = () => setIsTouchDevice(true);
+    const unlockAudio = () => {
+      ensureAudioContext();
+    };
+    window.addEventListener("touchstart", onFirstTouch, { once: true, passive: true });
+    window.addEventListener("pointerdown", unlockAudio, { once: true, passive: true });
+    window.addEventListener("keydown", unlockAudio, { once: true, passive: true });
+    motionMq.addEventListener("change", updatePrefs);
+    touchMq.addEventListener("change", updatePrefs);
+    return () => {
+      window.removeEventListener("touchstart", onFirstTouch);
+      window.removeEventListener("pointerdown", unlockAudio);
+      window.removeEventListener("keydown", unlockAudio);
+      motionMq.removeEventListener("change", updatePrefs);
+      touchMq.removeEventListener("change", updatePrefs);
+      if (scanTimerRef.current) clearTimeout(scanTimerRef.current);
+      if (audioCtxRef.current && audioCtxRef.current.state !== "closed") {
+        void audioCtxRef.current.close().catch(() => {});
+      }
+    };
+  }, []);
+
+  const triggerScan = (direction: "enter" | "exit") => {
+    if (soundEnabled && !reducedMotion) {
+      const ctx = ensureAudioContext();
+      if (ctx) {
+        if (ctx.state === "running") {
+          playCyberGlitchSfx(ctx, direction);
+        } else {
+          void ctx.resume().then(() => playCyberGlitchSfx(ctx, direction)).catch(() => {});
+        }
+      }
+    }
+    if (reducedMotion) return;
+    if (scanTimerRef.current) clearTimeout(scanTimerRef.current);
+    setScanPhase(direction);
+    setScanRunId((n) => n + 1);
+    scanTimerRef.current = window.setTimeout(() => {
+      setScanPhase("idle");
+    }, 620);
+  };
+
+  const handleToggleTap = () => {
+    const next = !isHacker;
+    setIsTapped(next);
+    setIsHovered(false);
+    triggerScan(next ? "enter" : "exit");
+  };
+
+  const handleToggleSound = () => {
+    const next = !soundEnabled;
+    setSoundEnabled(next);
+    if (next && !reducedMotion) {
+      const ctx = ensureAudioContext();
+      if (ctx) {
+        void ctx.resume().then(() => playCyberGlitchSfx(ctx, "enter")).catch(() => {});
+      }
+    }
+  };
+
   return (
-    <motion.div
-      ref={ref}
-      onMouseMove={(e) => {
-        const el = ref.current;
-        if (!el) return;
-        const r = el.getBoundingClientRect();
-        const px = (e.clientX - r.left) / r.width - 0.5;
-        const py = (e.clientY - r.top) / r.height - 0.5;
-        ry.set(px * 14);
-        rx.set(-py * 14);
-      }}
-      onMouseLeave={() => {
-        rx.set(0);
-        ry.set(0);
-      }}
-      style={{
-        rotateX: rx,
-        rotateY: ry,
-        transformStyle: "preserve-3d",
-      }}
+    <div
       className="relative aspect-[4/5] w-full max-w-[520px]"
+      style={{ transformStyle: "preserve-3d" }}
     >
+      <motion.div
+        ref={ref}
+        role="button"
+        tabIndex={0}
+        aria-pressed={isHacker}
+        aria-label={
+          isHacker
+            ? "Showing autonomous cyber hacker portrait. Leave or tap to restore normal portrait."
+            : "Felix Royson portrait. Hover or tap to transform into autonomous cyber hacker."
+        }
+        onPointerDown={(e) => {
+          lastPointerTypeRef.current = e.pointerType;
+          if (e.pointerType === "touch") setIsTouchDevice(true);
+        }}
+        onPointerEnter={(e) => {
+          if (e.pointerType !== "touch") {
+            setIsHovered(true);
+            setIsTapped(false);
+            triggerScan("enter");
+          }
+        }}
+        onPointerLeave={(e) => {
+          if (e.pointerType !== "touch") {
+            setIsHovered(false);
+            setIsTapped(false);
+            rx.set(0);
+            ry.set(0);
+            triggerScan("exit");
+          }
+        }}
+        onMouseMove={(e) => {
+          if (lastPointerTypeRef.current === "touch") return;
+          const el = ref.current;
+          if (!el) return;
+          const r = el.getBoundingClientRect();
+          const px = (e.clientX - r.left) / r.width - 0.5;
+          const py = (e.clientY - r.top) / r.height - 0.5;
+          ry.set(px * 14);
+          rx.set(-py * 14);
+        }}
+        onClick={() => {
+          if (lastPointerTypeRef.current === "touch" || isTouchDevice) {
+            handleToggleTap();
+          }
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            handleToggleTap();
+          }
+        }}
+        style={{
+          rotateX: rx,
+          rotateY: ry,
+          transformStyle: "preserve-3d",
+        }}
+        className="relative h-full w-full cursor-pointer select-none outline-none focus-visible:ring-2 focus-visible:ring-[#39FF14] focus-visible:ring-offset-4 focus-visible:ring-offset-background"
+      >
       {/* Radar rings — behind the portrait */}
       <div
         className="pointer-events-none absolute inset-0 flex items-center justify-center"
         style={{ transform: "translateZ(-40px)" }}
       >
         <div
-          className="animate-radar-spin absolute h-[108%] w-[108%] rounded-full border"
-          style={{ borderColor: "color-mix(in oklab, var(--accent) 22%, transparent)" }}
+          className="animate-radar-spin absolute h-[108%] w-[108%] rounded-full border transition-colors duration-500"
+          style={{
+            borderColor: isHacker
+              ? "rgba(57, 255, 20, 0.38)"
+              : "color-mix(in oklab, var(--accent) 22%, transparent)",
+          }}
         />
         <div
-          className="absolute h-[86%] w-[86%] rounded-full border"
-          style={{ borderColor: "color-mix(in oklab, var(--accent) 30%, transparent)" }}
+          className="absolute h-[86%] w-[86%] rounded-full border transition-colors duration-500"
+          style={{
+            borderColor: isHacker
+              ? "rgba(57, 255, 20, 0.48)"
+              : "color-mix(in oklab, var(--accent) 30%, transparent)",
+          }}
         />
       </div>
 
@@ -1252,39 +944,149 @@ function PortraitFrame() {
         style={{ transform: "translateZ(60px)" }}
         className="relative h-full w-full overflow-hidden rounded-md"
       >
-        {/* Accent halo — sits BEHIND the image, no odd blend on light bg */}
+        {/* Accent halo — sits BEHIND the image, transitions to #39FF14 cyber glow */}
         <div
           aria-hidden
-          className="absolute -inset-8 -z-10 rounded-full opacity-70 blur-3xl"
+          className="absolute -inset-8 -z-10 rounded-full blur-3xl transition-all duration-[600ms]"
           style={{
-            background:
-              "radial-gradient(closest-side, color-mix(in oklab, var(--accent) 45%, transparent), transparent 75%)",
+            opacity: isHacker ? 0.9 : 0.7,
+            background: isHacker
+              ? "radial-gradient(closest-side, rgba(57, 255, 20, 0.42), transparent 75%)"
+              : "radial-gradient(closest-side, color-mix(in oklab, var(--accent) 45%, transparent), transparent 75%)",
           }}
         />
 
         {/* Portrait card */}
         <div
-          className="relative h-full w-full overflow-hidden rounded-md border"
+          className="relative h-full w-full overflow-hidden rounded-md border transition-[border-color,box-shadow] duration-[600ms] ease-[cubic-bezier(0.22,1,0.36,1)]"
           style={{
-            borderColor: "var(--hairline)",
-            background: "var(--surface-1)",
+            borderColor: isHacker ? "rgba(57, 255, 20, 0.7)" : "var(--hairline)",
+            background: "#050706",
+            boxShadow: isHacker
+              ? "0 0 36px -6px rgba(57, 255, 20, 0.45), inset 0 0 22px rgba(57, 255, 20, 0.14)"
+              : "none",
           }}
         >
+          {/* Layer 1: Default Portrait */}
           <img
             src={portrait}
-            alt="Felix Royson"
+            alt="Felix Royson — Cybersecurity Engineer portrait"
             width={1024}
             height={1280}
             loading="eager"
             decoding="async"
-            className="h-full w-full object-cover"
-            style={{ filter: "contrast(1.05) saturate(0.9)" }}
+            draggable={false}
+            className="absolute inset-0 h-full w-full object-cover transition-[opacity,transform,filter] duration-[600ms] ease-[cubic-bezier(0.22,1,0.36,1)] will-change-[opacity,transform]"
+            style={{
+              opacity: isHacker ? 0 : 1,
+              transform: reducedMotion
+                ? "scale(1)"
+                : isHacker
+                  ? "scale(1.025)"
+                  : "scale(1)",
+              filter: "contrast(1.05) saturate(0.9)",
+            }}
           />
-          {/* Bottom gradient — readable in both modes */}
+
+          {/* Layer 2: Autonomous Cyber Hacker (full portrait transition + subtle hover glitch slices) */}
+          <div
+            className="pointer-events-none absolute inset-0 transition-opacity duration-[600ms] ease-[cubic-bezier(0.22,1,0.36,1)] will-change-[opacity]"
+            style={{
+              opacity: isHacker ? 1 : 0,
+            }}
+          >
+            <img
+              src={hackerPortrait}
+              alt="Anonymous autonomous cyber hacker wearing black hoodie with neon-green FR branding and cybersecurity HUD"
+              width={833}
+              height={1024}
+              loading="eager"
+              decoding="async"
+              draggable={false}
+              className="absolute inset-0 h-full w-full object-cover transition-transform duration-[600ms] ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform"
+              style={{
+                transform: reducedMotion
+                  ? "scale(1)"
+                  : isHacker
+                    ? "scale(1.02)"
+                    : "scale(1)",
+              }}
+            />
+
+            {/* Subtle Scanlines & Digital Noise */}
+            <div className="portrait-scanlines pointer-events-none absolute inset-0 opacity-60" />
+            <div className="portrait-digital-noise pointer-events-none absolute inset-0 opacity-[0.06] mix-blend-overlay" />
+
+            {/* Restrained Horizontal Cyber Glitch Slices while hovering */}
+            {!reducedMotion && isHacker && (
+              <>
+                <img
+                  src={hackerPortrait}
+                  alt=""
+                  draggable={false}
+                  className="portrait-glitch-occasional pointer-events-none absolute inset-0 h-full w-full object-cover mix-blend-screen"
+                  style={{ filter: "saturate(1.45) contrast(1.08)" }}
+                />
+                <div
+                  aria-hidden
+                  className="portrait-glitch-occasional pointer-events-none absolute inset-0"
+                  style={{
+                    animationDelay: "1.6s",
+                    background:
+                      "linear-gradient(90deg, rgba(57,255,20,0.16), transparent 45%, rgba(57,255,20,0.12))",
+                  }}
+                />
+              </>
+            )}
+          </div>
+
+          {/* Initial / Exit Transition Glitch Slices */}
+          {!reducedMotion && scanPhase !== "idle" && (
+            <div
+              key={`glitch-${scanRunId}`}
+              aria-hidden
+              className="pointer-events-none absolute inset-0 z-20 overflow-hidden"
+            >
+              <img
+                src={scanPhase === "enter" ? hackerPortrait : portrait}
+                alt=""
+                draggable={false}
+                className="portrait-glitch-a absolute inset-0 h-full w-full object-cover mix-blend-screen"
+                style={{ filter: "hue-rotate(-8deg) saturate(1.4)" }}
+              />
+              <div
+                className="portrait-glitch-b absolute inset-0"
+                style={{
+                  background:
+                    "linear-gradient(90deg, rgba(57,255,20,0.2), transparent 40%, rgba(57,255,20,0.14))",
+                }}
+              />
+            </div>
+          )}
+
+          {/* #39FF14 Scanning Laser Line during 600ms transition */}
+          {!reducedMotion && scanPhase !== "idle" && (
+            <div
+              key={`scan-${scanRunId}`}
+              aria-hidden
+              className={`pointer-events-none absolute inset-x-0 z-30 h-[2px] ${
+                scanPhase === "enter" ? "portrait-scan-down" : "portrait-scan-up"
+              }`}
+              style={{
+                background:
+                  "linear-gradient(90deg, transparent 4%, #39FF14 25%, #d6ffd0 50%, #39FF14 75%, transparent 96%)",
+                boxShadow:
+                  "0 0 18px 3px rgba(57, 255, 20, 0.85), 0 -18px 28px rgba(57, 255, 20, 0.28)",
+              }}
+            />
+          )}
+
+          {/* Bottom gradient — fades out cleanly when hacker state is active */}
           <div
             aria-hidden
-            className="absolute inset-x-0 bottom-0 h-1/3"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 transition-opacity duration-[500ms]"
             style={{
+              opacity: isHacker ? 0 : 1,
               background:
                 "linear-gradient(to top, color-mix(in oklab, var(--background) 92%, transparent), transparent)",
             }}
@@ -1292,28 +1094,48 @@ function PortraitFrame() {
           {/* Subtle accent tint */}
           <div
             aria-hidden
-            className="absolute inset-0 opacity-25"
+            className="pointer-events-none absolute inset-0 transition-opacity duration-[500ms]"
             style={{
+              opacity: isHacker ? 0.08 : 0.25,
               background:
                 "linear-gradient(135deg, transparent 55%, color-mix(in oklab, var(--accent) 55%, transparent))",
               mixBlendMode: "screen",
             }}
           />
-          {/* Caption */}
-          <div className="absolute bottom-4 left-4 right-4 flex items-end justify-between font-mono text-[10px] uppercase tracking-[0.25em] text-foreground/80">
+          {/* Base Caption — fades out when hacker HUD's own FR · 2026 // ANALYST takes over */}
+          <div
+            className="pointer-events-none absolute bottom-4 left-4 right-4 flex items-end justify-between font-mono text-[10px] uppercase tracking-[0.25em] text-foreground/80 transition-opacity duration-[450ms]"
+            style={{ opacity: isHacker ? 0 : 1 }}
+          >
             <span>FR · 2026</span>
             <span className="text-accent">// analyst</span>
           </div>
+
+          {/* Unobtrusive Touch Indicator for Mobile / Coarse Pointers */}
+          {isTouchDevice && (
+            <span
+              className="pointer-events-none absolute top-3 left-1/2 z-30 -translate-x-1/2 rounded-full border px-2.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.2em] backdrop-blur-md transition-colors duration-300"
+              style={{
+                borderColor: isHacker
+                  ? "rgba(57, 255, 20, 0.6)"
+                  : "rgba(255, 255, 255, 0.2)",
+                background: "rgba(5, 8, 6, 0.72)",
+                color: isHacker ? "#39FF14" : "rgba(255, 255, 255, 0.75)",
+              }}
+            >
+              {isHacker ? "Tap · Restore" : "Tap · Hacker Mode"}
+            </span>
+          )}
         </div>
       </motion.div>
 
-      {/* Corner ticks */}
+      {/* Corner ticks — shift smoothly to #39FF14 on hacker state */}
       {["top-0 left-0", "top-0 right-0", "bottom-0 left-0", "bottom-0 right-0"].map((p) => (
         <span
           key={p}
-          className={`absolute ${p} h-4 w-4`}
+          className={`pointer-events-none absolute ${p} h-4 w-4 transition-colors duration-[600ms]`}
           style={{
-            borderColor: "var(--accent)",
+            borderColor: isHacker ? "#39FF14" : "var(--accent)",
             borderStyle: "solid",
             borderTopWidth: p.includes("top") ? 2 : 0,
             borderBottomWidth: p.includes("bottom") ? 2 : 0,
@@ -1324,6 +1146,34 @@ function PortraitFrame() {
         />
       ))}
     </motion.div>
+
+      {/* Subtle Glitch SFX Toggle Pill */}
+      <button
+        type="button"
+        onClick={handleToggleSound}
+        aria-pressed={soundEnabled}
+        aria-label={soundEnabled ? "Mute portrait glitch sound effect" : "Enable portrait glitch sound effect"}
+        title={soundEnabled ? "Glitch SFX On (click to mute)" : "Glitch SFX Muted (click to enable)"}
+        className="absolute top-3 left-3 z-30 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono text-[9px] uppercase tracking-[0.18em] backdrop-blur-md transition-colors duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#39FF14]"
+        style={{
+          transform: "translateZ(120px)",
+          borderColor: !soundEnabled
+            ? "rgba(255, 255, 255, 0.16)"
+            : isHacker
+              ? "rgba(57, 255, 20, 0.65)"
+              : "rgba(255, 255, 255, 0.22)",
+          background: "rgba(5, 8, 6, 0.72)",
+          color: !soundEnabled
+            ? "rgba(255, 255, 255, 0.55)"
+            : isHacker
+              ? "#39FF14"
+              : "rgba(255, 255, 255, 0.85)",
+        }}
+      >
+        {soundEnabled ? <Volume2 size={11} /> : <VolumeX size={11} />}
+        <span>{soundEnabled ? "SFX" : "MUTE"}</span>
+      </button>
+    </div>
   );
 }
 
@@ -1352,18 +1202,63 @@ function MagneticButton({ children }: { children: React.ReactNode }) {
 
 /* -------------------- SECTION HEADER -------------------- */
 
+const SECTION_META: Record<string, { subtitle: string; Icon: React.ComponentType<{ size?: number }> }> = {
+  "03": { subtitle: "Languages · Frameworks · Security Tools", Icon: Layers },
+  "04": { subtitle: "Security Operations · TriosCyber", Icon: ShieldCheck },
+  "05": { subtitle: "Interfaces · Security Systems · Builds", Icon: Code2 },
+  "06": { subtitle: "Honors · Hackathons · Awards", Icon: Trophy },
+  "08": { subtitle: "Academic & Engineering Milestones", Icon: GitBranch },
+  "09": { subtitle: "Direct Channels · Collaboration", Icon: Mail },
+};
+
 function SectionLabel({ number, title }: { number: string; title: string }) {
+  const meta = SECTION_META[number] ?? { subtitle: "Portfolio Section", Icon: Terminal };
+  const Icon = meta.Icon;
+
   return (
-    <div className="mb-10 flex items-end justify-between border-b border-border pb-4 md:mb-12">
-      <div className="flex items-baseline gap-5">
-        <span className="font-display text-4xl font-bold text-accent md:text-5xl">
-          {number}
-        </span>
-        <span className="font-mono text-[11px] uppercase tracking-[0.3em] text-muted-foreground">
-          {title}
-        </span>
+    <div data-reveal className="mb-8 md:mb-10">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-3.5">
+          <span
+            className="grid h-9 w-9 place-items-center rounded-lg border shadow-[0_0_16px_-4px_color-mix(in_oklab,var(--accent)_45%,transparent)]"
+            style={{
+              borderColor: "color-mix(in oklab, var(--accent) 45%, transparent)",
+              backgroundColor: "color-mix(in oklab, var(--accent) 12%, transparent)",
+              color: "var(--accent)",
+            }}
+          >
+            <Icon size={18} />
+          </span>
+          <span className="font-mono text-2xl font-bold tracking-tight text-accent sm:text-3xl">
+            {number}
+          </span>
+          <div className="border-l border-border/80 pl-3.5">
+            <h2 className="font-display text-lg font-bold uppercase tracking-[0.12em] text-foreground sm:text-xl">
+              {title}
+            </h2>
+            <div className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
+              {meta.subtitle}
+            </div>
+          </div>
+        </div>
+
+        <div aria-hidden className="hidden items-center gap-1 sm:flex">
+          {[...Array(5)].map((_, i) => (
+            <span
+              key={i}
+              className="h-3 w-1.5 -skew-x-12 rounded-[1px]"
+              style={{ backgroundColor: "color-mix(in oklab, var(--accent) 80%, transparent)" }}
+            />
+          ))}
+        </div>
       </div>
-      <span className="h-px w-16 bg-accent" />
+      <div
+        className="mt-3 h-[1px] w-full"
+        style={{
+          background:
+            "linear-gradient(90deg, color-mix(in oklab, var(--accent) 85%, transparent) 0%, color-mix(in oklab, var(--accent) 30%, transparent) 45%, var(--border) 100%)",
+        }}
+      />
     </div>
   );
 }
@@ -1374,19 +1269,42 @@ function Scroll3DSection({
   children,
   id,
   className,
+  backdrop,
+  ariaLabelledby,
 }: {
   children: React.ReactNode;
   id?: string;
   className?: string;
+  disableOutro?: boolean;
+  backdrop?: React.ReactNode;
+  ariaLabelledby?: string;
 }) {
+  const [reduced, setReduced] = useState(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const sync = () => setReduced(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
+
   return (
     <section
       id={id}
-      className={`relative scroll-mt-20 px-6 py-20 md:px-10 md:py-24 2xl:pl-24 2xl:pr-12 ${className ?? ""}`}
+      aria-labelledby={ariaLabelledby}
+      className={`relative scroll-mt-20 px-6 py-20 md:px-10 md:py-24 lg:pl-20 lg:pr-10 xl:pl-24 xl:pr-12 ${className ?? ""}`}
     >
-      <div className="mx-auto max-w-[1600px]">
+      {backdrop}
+      <motion.div
+        initial={reduced ? false : { opacity: 0.9, y: 18 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, amount: 0.06 }}
+        transition={{ duration: reduced ? 0 : 0.42, ease: [0.22, 1, 0.36, 1] }}
+        className="mx-auto max-w-[1600px]"
+      >
         {children}
-      </div>
+      </motion.div>
     </section>
   );
 }
@@ -1394,84 +1312,408 @@ function Scroll3DSection({
 /* -------------------- ABOUT -------------------- */
 
 function About() {
-  return (
-    <Scroll3DSection id="about">
-      <SectionLabel number="01" title="About" />
+  const sectionRef = useRef<HTMLDivElement>(null);
+  const statsInView = useInView(sectionRef, { once: true });
+  const [reducedMotion, setReducedMotion] = useState(false);
 
-      <div className="grid grid-cols-1 gap-10 lg:grid-cols-[1.35fr_1fr] lg:items-start">
-        <div>
-          <h2 className="font-display text-5xl font-bold leading-[0.95] tracking-tight md:text-7xl">
-            I don't just <br />
-            <span className="italic font-light">code.</span> I engineer{" "}
-            <span className="text-accent">trust.</span>
-          </h2>
-          <p className="mt-7 max-w-2xl text-base leading-relaxed text-muted-foreground md:text-lg">
-            Integrated M.Tech. in Computer Science and Engineering student focused on cybersecurity,
-            security engineering, and intelligent application development. Hands-on project experience in
-            developing security-focused applications and AI-powered solutions, with foundational knowledge
-            of vulnerability assessment, web application security, networking, Python, and security
-            monitoring. Interested in designing secure, reliable systems and applying intelligent
-            technologies to real-world security challenges.
-          </p>
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const sync = () => setReducedMotion(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
+
+  const skillPillars = [
+    { label: "Cybersecurity Engineer", Icon: ShieldCheck },
+    { label: "UI/UX Designer", Icon: Code2 },
+    { label: "Software Engineering", Icon: Layers },
+    { label: "Quality Assurance", Icon: Brain },
+  ];
+
+  const contactItems = [
+    {
+      label: CONTACT.location,
+      title: "Location",
+      Icon: MapPin,
+      href: undefined as string | undefined,
+      external: false,
+    },
+    {
+      label: CONTACT.email,
+      title: "Email",
+      Icon: Mail,
+      href: `mailto:${CONTACT.email}`,
+      external: false,
+    },
+    {
+      label: CONTACT.phone,
+      title: "Phone",
+      Icon: Phone,
+      href: "tel:+917418915689",
+      external: false,
+    },
+    {
+      label: "github.com/felixroyson",
+      title: "GitHub",
+      Icon: Github,
+      href: CONTACT.github,
+      external: true,
+    },
+    {
+      label: "linkedin.com/in/felix-royson-a-72894a374",
+      title: "LinkedIn",
+      Icon: Linkedin,
+      href: CONTACT.linkedin,
+      external: true,
+    },
+  ];
+
+  const statsRow = [
+    {
+      label: "Integrated M.Tech",
+      value: "CSE (2022–2027)",
+      Icon: GraduationCap,
+    },
+    {
+      label: "Projects",
+      value: "5+",
+      Icon: Code2,
+    },
+    {
+      label: "Achievements",
+      value: "3",
+      Icon: Trophy,
+    },
+    {
+      label: "Research Paper",
+      value: "1",
+      Icon: FileText,
+    },
+    {
+      label: "Domain",
+      value: "Cybersecurity",
+      Icon: ShieldCheck,
+    },
+  ];
+
+  return (
+    <Scroll3DSection id="about" className="overflow-hidden bg-[#050807]">
+      {/* Subtle Ambient Background & Grid */}
+      <div aria-hidden className="pointer-events-none absolute inset-0 grid-bg opacity-30" />
+      <div
+        aria-hidden
+        className="about-ambient-drift pointer-events-none absolute -top-20 left-1/3 h-80 w-96 rounded-full blur-[110px] opacity-20"
+        style={{ background: "radial-gradient(closest-side, #39E75F, transparent)" }}
+      />
+      <div
+        aria-hidden
+        className="pointer-events-none absolute -bottom-24 right-1/4 h-72 w-80 rounded-full blur-[120px] opacity-15"
+        style={{ background: "radial-gradient(closest-side, #39E75F, transparent)" }}
+      />
+
+      <div ref={sectionRef} className="relative z-10">
+        {/* Section Header: 01 ABOUT | // GET TO KNOW ME */}
+        <div className="mb-10 md:mb-12">
+          <div className="flex flex-wrap items-baseline justify-between gap-3">
+            <div className="flex items-baseline gap-3.5">
+              <span className="font-mono text-2xl font-bold tracking-tight text-[#39E75F] sm:text-3xl">
+                01
+              </span>
+              <span className="font-mono text-xs uppercase tracking-[0.26em] text-[#F5F7F5] sm:text-sm">
+                About
+              </span>
+            </div>
+            <span className="font-mono text-[11px] uppercase tracking-[0.24em] text-[#929A96]">
+              // Get To Know Me
+            </span>
+          </div>
+          <div className="mt-3 h-[1px] w-full bg-gradient-to-r from-[#39E75F]/80 via-[#39E75F]/25 to-[#1c2620]" />
         </div>
 
-        <div className="rounded-xl border border-border bg-card/60 p-7 backdrop-blur-sm transition-all hover:border-accent">
-          <div className="flex items-center justify-between border-b border-border/70 pb-4">
-            <span className="font-mono text-xs uppercase tracking-[0.2em] text-accent">
-              Identity &amp; Contact
-            </span>
-            <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-emerald-400">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
-              Available
-            </span>
+        {/* Three-Part Cybersecurity Composition */}
+        <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-7">
+          {/* LEFT — Personal Introduction */}
+          <motion.div
+            initial={false}
+            animate={{ opacity: 1, y: 0 }}
+            className="relative lg:col-span-5"
+          >
+            {/* WHO AM I? angled badge */}
+            <div className="mb-5 inline-flex items-center -skew-x-12 rounded-md border border-[#39E75F]/45 bg-[#39E75F]/10 px-3.5 py-1.5">
+              <span className="skew-x-12 font-mono text-[11px] font-semibold uppercase tracking-[0.22em] text-[#39E75F]">
+                &gt; Who Am I?
+              </span>
+            </div>
+
+            <h2 className="font-display text-4xl font-bold leading-[1.06] tracking-tight text-[#F5F7F5] sm:text-5xl xl:text-[54px]">
+              I don&apos;t just code.
+              <br />I engineer{" "}
+              <span className="text-[#39E75F]">trust.</span>
+              <span
+                aria-hidden
+                className="about-cursor-blink ml-1 inline-block font-mono font-normal text-[#39E75F]"
+              >
+                |
+              </span>
+            </h2>
+
+            <p className="mt-6 max-w-xl text-sm leading-relaxed text-[#929A96] sm:text-[15.5px]">
+              Integrated M.Tech. in Computer Science and Engineering student focused on
+              cybersecurity, security engineering, and intelligent application development.
+              Hands-on experience in developing security-focused applications and AI-powered
+              solutions, with foundational knowledge of vulnerability assessment, web application
+              security, networking, Python, and security monitoring.
+            </p>
+
+            {/* Four Angled Skill Cards */}
+            <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {skillPillars.map(({ label, Icon }) => (
+                <div
+                  key={label}
+                  className="group relative rounded-xl border border-[#1d2d23] bg-[#09110d]/90 px-3 py-3.5 -skew-x-6 transition-all duration-300 hover:-translate-y-1 hover:border-[#39E75F]/65 hover:bg-[#0d1912] hover:shadow-[0_10px_24px_-12px_rgba(57,231,95,0.45)]"
+                >
+                  <div className="flex flex-col items-center justify-center gap-2 text-center skew-x-6">
+                    <span className="grid h-8 w-8 place-items-center rounded-lg border border-[#39E75F]/25 bg-[#39E75F]/10 text-[#39E75F] transition-transform duration-300 group-hover:scale-105">
+                      <Icon size={16} />
+                    </span>
+                    <span className="font-sans text-[11.5px] font-medium leading-tight text-[#F5F7F5]">
+                      {label}
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </motion.div>
+
+          {/* CENTER — Cybersecurity Workstation Visual (Reusing socWorkstation asset) */}
+          <div className="lg:col-span-3">
+            <div
+              className="group relative mx-auto h-[300px] w-full max-w-[380px] overflow-hidden rounded-2xl border border-[#39E75F]/25 bg-[#040706] sm:h-[360px] lg:h-[420px] lg:max-w-none"
+              style={{
+                clipPath: "polygon(10% 0%, 100% 0%, 92% 100%, 0% 100%)",
+              }}
+            >
+              <img
+                src={socWorkstation}
+                alt="Security engineer wearing headphones facing multiple dark-green cybersecurity monitoring screens"
+                loading="eager"
+                decoding="async"
+                className="h-full w-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.04] motion-reduce:transform-none"
+              />
+              {/* Seamless vignette blend into #050807 */}
+              <div
+                aria-hidden
+                className="pointer-events-none absolute inset-0"
+                style={{
+                  background:
+                    "linear-gradient(180deg, rgba(5,8,7,0.45) 0%, transparent 25%, transparent 68%, #050807 100%)",
+                }}
+              />
+              <div
+                aria-hidden
+                className="pointer-events-none absolute inset-0"
+                style={{
+                  background:
+                    "linear-gradient(90deg, rgba(5,8,7,0.72) 0%, transparent 28%, transparent 75%, rgba(5,8,7,0.72) 100%)",
+                }}
+              />
+              <div
+                aria-hidden
+                className="pointer-events-none absolute inset-y-6 left-2 w-[2px] rounded-full bg-gradient-to-b from-transparent via-[#39E75F]/65 to-transparent"
+              />
+            </div>
           </div>
 
-          <div className="mt-5 space-y-4 text-sm text-muted-foreground">
-            <div className="flex items-center gap-3">
-              <MapPin size={15} className="shrink-0 text-accent" />
-              <span>{CONTACT.location}</span>
-            </div>
-            <a
-              href={CONTACT.gmail}
-              target="_blank"
-              rel="noreferrer"
-              className="flex items-center gap-3 transition-colors hover:text-accent"
+          {/* RIGHT — Modern Bento At A Glance Panel */}
+          <motion.div
+            initial={false}
+            animate={{
+              opacity: statsInView || reducedMotion ? 1 : 0.9,
+              y: statsInView || reducedMotion ? 0 : 10,
+            }}
+            transition={{ duration: reducedMotion ? 0 : 0.55, ease: [0.22, 1, 0.36, 1] }}
+            className="lg:col-span-4"
+          >
+            <StarBorder
+              as="div"
+              card
+              color="#39E75F"
+              trailColor="#10B981"
+              duration={5.2}
+              thickness={1.2}
+              radius={16}
+              trailLength={0.32}
+              stars={1}
+              glow={0.65}
+              hover="lap"
+              clickPulse={false}
+              backgroundColor="rgba(7, 13, 10, 0.95)"
+              borderColor="#243b2c"
+              className="rounded-2xl shadow-[0_20px_50px_-24px_rgba(0,0,0,0.9)] backdrop-blur-md transition-colors duration-300 hover:border-[#39E75F]/45"
             >
-              <Mail size={15} className="shrink-0 text-accent" />
-              <span>{CONTACT.email}</span>
-            </a>
-            <a
-              href={CONTACT.whatsapp}
-              target="_blank"
-              rel="noreferrer"
-              className="flex items-center gap-3 transition-colors hover:text-accent"
-            >
-              <Phone size={15} className="shrink-0 text-accent" />
-              <span>{CONTACT.phone}</span>
-            </a>
-            <a
-              href={CONTACT.github}
-              target="_blank"
-              rel="noreferrer"
-              className="flex items-center gap-3 transition-colors hover:text-accent"
-            >
-              <Github size={15} className="shrink-0 text-accent" />
-              <span>github.com/felixroyson</span>
-            </a>
-          </div>
+              <div className="relative overflow-hidden rounded-2xl p-5 sm:p-6">
+              {/* Top subtle green highlight */}
+              <div
+                aria-hidden
+                className="pointer-events-none absolute inset-x-10 top-0 h-[1px] bg-gradient-to-r from-transparent via-[#39E75F]/75 to-transparent"
+              />
 
-          <div className="mt-6 grid grid-cols-2 gap-3 border-t border-border/70 pt-5 font-mono text-xs">
-            <div>
-              <span className="block text-[10px] uppercase tracking-wider text-muted-foreground">
-                Focus
-              </span>
-              <span className="mt-1 block text-foreground">Security Engineering</span>
+              {/* Header */}
+              <div className="flex items-center justify-between gap-3 border-b border-[#18261d] pb-3.5">
+                <div className="flex items-center gap-2.5">
+                  <span className="grid h-7 w-7 place-items-center rounded-lg border border-[#39E75F]/35 bg-[#39E75F]/10 text-[#39E75F]">
+                    <BarChart2 size={14} />
+                  </span>
+                  <span className="font-mono text-xs font-semibold uppercase tracking-[0.2em] text-[#F5F7F5]">
+                    At A Glance
+                  </span>
+                </div>
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#39E75F]/40 bg-[#39E75F]/10 px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#39E75F]">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#39E75F] animate-pulse motion-reduce:animate-none" />
+                  Available
+                </span>
+              </div>
+
+              {/* Featured Top Academic Banner */}
+              <div className="mt-4 flex items-center justify-between gap-3 rounded-xl border border-[#1d3124] bg-gradient-to-r from-[#0b1810] to-[#08100c] px-3.5 py-3">
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-[#39E75F]/30 bg-[#39E75F]/10 text-[#39E75F]">
+                    <GraduationCap size={15} />
+                  </span>
+                  <div className="min-w-0">
+                    <div className="font-mono text-[10px] uppercase tracking-wider text-[#929A96]">
+                      {statsRow[0].label}
+                    </div>
+                    <div className="truncate font-display text-sm font-bold text-[#F5F7F5]">
+                      {statsRow[0].value}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* 2x2 Bento Metric Grid */}
+              <div className="mt-2.5 grid grid-cols-2 gap-2.5">
+                {statsRow.slice(1).map((stat) => {
+                  const Icon = stat.Icon;
+                  return (
+                    <div
+                      key={stat.label}
+                      className="group/stat rounded-xl border border-[#18271d] bg-[#0a120d]/90 p-3 transition-all duration-200 hover:border-[#39E75F]/45 hover:bg-[#0d1912]"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-[#0f1d14] text-[#39E75F] transition-colors group-hover/stat:bg-[#39E75F]/15">
+                          <Icon size={14} />
+                        </span>
+                        <span
+                          className={`min-w-0 truncate font-display font-bold text-[#F5F7F5] ${
+                            stat.value.length > 6 ? "text-xs sm:text-sm" : "text-base sm:text-[17px]"
+                          }`}
+                        >
+                          {stat.value}
+                        </span>
+                      </div>
+                      <div className="mt-2 truncate font-mono text-[10px] uppercase tracking-wider text-[#929A96]">
+                        {stat.label}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Bottom Clean Single-Line Focus & Languages Rows */}
+              <div className="mt-3 divide-y divide-[#15221a] rounded-xl border border-[#18271d] bg-[#060c09]/90 px-3.5">
+                <div className="flex items-center justify-between gap-3 py-2.5">
+                  <div className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-[#929A96]">
+                    <Crosshair size={12} className="text-[#39E75F]" />
+                    <span>Focus</span>
+                  </div>
+                  <span className="whitespace-nowrap rounded-md border border-[#39E75F]/35 bg-[#39E75F]/10 px-2.5 py-0.5 font-mono text-[11px] font-medium text-[#39E75F]">
+                    Security Engineering
+                  </span>
+                </div>
+
+                <div className="flex items-center justify-between gap-3 py-2.5">
+                  <div className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-[#929A96]">
+                    <Languages size={12} className="text-[#39E75F]" />
+                    <span>Languages</span>
+                  </div>
+                  <span className="whitespace-nowrap rounded-md border border-[#39E75F]/35 bg-[#39E75F]/10 px-2.5 py-0.5 font-mono text-[11px] font-medium text-[#39E75F]">
+                    Tamil · English
+                  </span>
+                </div>
+              </div>
             </div>
-            <div>
-              <span className="block text-[10px] uppercase tracking-wider text-muted-foreground">
-                Languages
+            </StarBorder>
+          </motion.div>
+        </div>
+
+        {/* Bottom Horizontal Strip — Identity & Contact */}
+        <div className="relative mt-10 overflow-hidden rounded-2xl border border-[#39E75F]/30 bg-[#080f0b]/95 shadow-[0_0_32px_-16px_rgba(57,231,95,0.28)]">
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-x-16 bottom-0 h-[1px] bg-gradient-to-r from-transparent via-[#39E75F]/65 to-transparent"
+          />
+
+          <div className="flex flex-col lg:flex-row lg:items-stretch">
+            {/* Left IDENTITY & CONTACT Badge Block */}
+            <div className="flex shrink-0 items-center gap-2.5 border-b border-[#19271e] bg-[#0b1610] px-5 py-3.5 lg:border-b-0 lg:border-r lg:px-5">
+              <User size={15} className="shrink-0 text-[#39E75F]" />
+              <span className="whitespace-nowrap font-mono text-xs font-semibold uppercase tracking-[0.18em] text-[#F5F7F5]">
+                Identity &amp; Contact
               </span>
-              <span className="mt-1 block text-foreground">Tamil · English</span>
+            </div>
+
+            {/* 5 Contact Links Strip */}
+            <div className="grid min-w-0 flex-1 grid-cols-1 divide-y divide-[#141f18] sm:grid-cols-2 lg:grid-cols-[0.95fr_1.15fr_0.85fr_1fr_1.25fr] lg:divide-x lg:divide-y-0">
+              {contactItems.map((item) => {
+                const Icon = item.Icon;
+                const inner = (
+                  <>
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <span className="grid h-7 w-7 shrink-0 place-items-center rounded-md bg-[#0e1812] text-[#39E75F] transition-colors group-hover:bg-[#39E75F]/15">
+                        <Icon size={14} />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <div className="font-mono text-[9.5px] uppercase tracking-wider text-[#929A96]">
+                          {item.title}
+                        </div>
+                        <div
+                          title={item.label}
+                          className="truncate font-sans text-xs font-medium text-[#F5F7F5] transition-colors group-hover:text-[#39E75F]"
+                        >
+                          {item.label}
+                        </div>
+                      </div>
+                    </div>
+                    {item.external && (
+                      <ArrowUpRight
+                        size={13}
+                        className="shrink-0 text-[#929A96] transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-[#39E75F]"
+                      />
+                    )}
+                  </>
+                );
+
+                return item.href ? (
+                  <a
+                    key={item.label}
+                    href={item.href}
+                    target={item.external ? "_blank" : undefined}
+                    rel={item.external ? "noopener noreferrer" : undefined}
+                    className="group flex min-w-0 items-center justify-between gap-2 overflow-hidden px-3.5 py-3.5 outline-none transition-colors hover:bg-[#39E75F]/5 focus-visible:bg-[#39E75F]/10"
+                  >
+                    {inner}
+                  </a>
+                ) : (
+                  <div
+                    key={item.label}
+                    className="group flex min-w-0 items-center justify-between gap-2 overflow-hidden px-3.5 py-3.5 transition-colors hover:bg-[#39E75F]/5"
+                  >
+                    {inner}
+                  </div>
+                );
+              })}
             </div>
           </div>
         </div>
@@ -1484,62 +1726,264 @@ function About() {
 
 function Education() {
   return (
-    <Scroll3DSection id="education">
-      <SectionLabel number="02" title="Education" />
+    <Scroll3DSection id="education" className="overflow-hidden bg-[#050807]">
+      <div aria-hidden className="pointer-events-none absolute inset-0 grid-bg opacity-25" />
 
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-        <div className="rounded-xl border border-border bg-card/60 p-7 backdrop-blur-sm transition-all hover:border-accent">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-accent font-mono text-xs uppercase tracking-wider">
-              <GraduationCap size={16} />
-              <span>University</span>
+      {/* Subtle bottom dotted cyber wave backdrop */}
+      <svg
+        aria-hidden
+        viewBox="0 0 1440 200"
+        preserveAspectRatio="none"
+        fill="none"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-32 w-full opacity-35"
+      >
+        <defs>
+          <linearGradient id="eduWaveGrad" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stopColor="#39E75F" stopOpacity="0.06" />
+            <stop offset="50%" stopColor="#39E75F" stopOpacity="0.55" />
+            <stop offset="100%" stopColor="#39E75F" stopOpacity="0.08" />
+          </linearGradient>
+        </defs>
+        <path
+          d="M0 150 C260 95, 480 185, 760 130 C1040 80, 1220 175, 1440 120"
+          stroke="url(#eduWaveGrad)"
+          strokeWidth="1.4"
+          strokeDasharray="3 5"
+        />
+        <path
+          d="M0 175 C300 125, 540 195, 820 145 C1090 100, 1260 190, 1440 145"
+          stroke="url(#eduWaveGrad)"
+          strokeWidth="1.2"
+          strokeDasharray="2 6"
+        />
+      </svg>
+
+      <div className="relative z-10">
+        {/* Section Header: 02 | EDUCATION */}
+        <div className="mb-10">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="flex items-center gap-3.5">
+              <span className="grid h-9 w-9 place-items-center rounded-lg border border-[#39E75F]/45 bg-[#39E75F]/10 text-[#39E75F] shadow-[0_0_16px_-4px_rgba(57,231,95,0.45)]">
+                <GraduationCap size={18} />
+              </span>
+              <span className="font-mono text-2xl font-bold tracking-tight text-[#39E75F] sm:text-3xl">
+                02
+              </span>
+              <div className="border-l border-[#1f3425] pl-3.5">
+                <h2 className="font-display text-lg font-bold uppercase tracking-[0.12em] text-[#F5F7F5] sm:text-xl">
+                  Education
+                </h2>
+                <div className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#929A96]">
+                  Academic Background · Qualifications
+                </div>
+              </div>
             </div>
-            <span className="font-mono text-xs text-muted-foreground">2022 — 2027</span>
+
+            <div aria-hidden className="hidden items-center gap-1 sm:flex">
+              {[...Array(5)].map((_, i) => (
+                <span key={i} className="h-3 w-1.5 -skew-x-12 rounded-[1px] bg-[#39E75F]/80" />
+              ))}
+            </div>
           </div>
-          <h3 className="mt-5 font-display text-2xl font-bold leading-tight">
-            Integrated M.Tech. in Computer Science and Engineering
-          </h3>
-          <div className="mt-2 text-sm font-medium text-accent">
-            Erode Sengunthar Engineering College
-          </div>
-          <p className="mt-3 text-sm text-muted-foreground">
-            Perundurai, Tamil Nadu
-          </p>
-          <div className="mt-5 inline-flex items-center gap-2 rounded-full border border-border bg-background px-3.5 py-1.5 font-mono text-xs">
-            <span className="text-accent font-semibold">CGPA: 8.09</span>
-            <span className="text-muted-foreground">(up to 8th Semester)</span>
-          </div>
+          <div className="mt-3 h-[1px] w-full bg-gradient-to-r from-[#39E75F]/85 via-[#39E75F]/35 to-[#18221b]" />
         </div>
 
-        <div className="rounded-xl border border-border bg-card/60 p-7 backdrop-blur-sm transition-all hover:border-accent">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-accent font-mono text-xs uppercase tracking-wider">
-              <BookOpen size={16} />
-              <span>Schooling</span>
-            </div>
-            <span className="font-mono text-xs text-muted-foreground">2019 — 2022</span>
-          </div>
-          <h3 className="mt-5 font-display text-2xl font-bold leading-tight">
-            Daniel Thomas Matric Higher Secondary School
-          </h3>
-          <div className="mt-2 text-sm font-medium text-accent">
-            Higher Secondary &amp; Secondary Education
-          </div>
-          <div className="mt-6 grid grid-cols-2 gap-4 border-t border-border pt-4">
-            <div>
-              <div className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
-                HSC (12th)
-              </div>
-              <div className="mt-1 font-display text-2xl font-bold text-foreground">
-                76.1%
+        {/* Vertical Timeline + Stacked Horizontal Cards */}
+        <div className="relative space-y-6">
+          {/* Continuous Vertical Timeline Rail on Desktop */}
+          <div
+            aria-hidden
+            className="pointer-events-none absolute left-[138px] top-16 bottom-16 hidden w-[1.5px] bg-gradient-to-b from-[#39E75F]/85 via-[#39E75F]/55 to-[#39E75F]/20 lg:block"
+          />
+
+          {/* ROW 1 — UNIVERSITY */}
+          <div className="relative flex flex-col gap-3 lg:flex-row lg:items-center lg:gap-0">
+            {/* Desktop Left Timeline Node */}
+            <div className="hidden w-[166px] shrink-0 items-center lg:flex">
+              <span className="rounded-full border border-[#39E75F]/55 bg-[#08130c] px-3 py-1 font-mono text-[11px] font-medium text-[#D5DDD8] shadow-[0_0_16px_-6px_rgba(57,231,95,0.5)]">
+                2022 – 2027
+              </span>
+              <div className="relative flex flex-1 items-center">
+                <span className="timeline-node-pulse h-3.5 w-3.5 shrink-0 rounded-full border-2 border-[#39E75F] bg-[#39E75F]" />
+                <span className="h-[1.5px] flex-1 bg-[#39E75F]/65" />
               </div>
             </div>
-            <div>
-              <div className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
-                SSLC (10th)
+
+            {/* University Card */}
+            <div
+              data-reveal="left"
+              className="cyber-sheen group relative flex-1 overflow-hidden rounded-2xl border border-[#39E75F]/55 bg-[#07100a]/95 shadow-[0_0_40px_-16px_rgba(57,231,95,0.45)] transition-all duration-300 hover:-translate-y-0.5 hover:border-[#39E75F]/85"
+            >
+              <div
+                aria-hidden
+                className="pointer-events-none absolute inset-x-10 top-0 h-[1px] bg-gradient-to-r from-transparent via-[#39E75F] to-transparent opacity-85"
+              />
+              <div
+                aria-hidden
+                className="pointer-events-none absolute inset-x-16 bottom-0 h-[1px] bg-gradient-to-r from-transparent via-[#39E75F]/75 to-transparent"
+              />
+
+              <div className="flex flex-col md:flex-row">
+                {/* Text & CGPA Content */}
+                <div className="relative z-10 flex flex-1 flex-col justify-between gap-6 p-6 sm:flex-row sm:items-center sm:p-7">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-[#39E75F]/45 bg-[#39E75F]/10 px-3 py-0.5 font-mono text-[10.5px] font-semibold uppercase tracking-[0.16em] text-[#39E75F]">
+                        <GraduationCap size={13} />
+                        <span>University</span>
+                      </span>
+                      <span className="rounded-full border border-[#223929] bg-[#08120c] px-2.5 py-0.5 font-mono text-[10px] text-[#D5DDD8] lg:hidden">
+                        2022 – 2027
+                      </span>
+                    </div>
+
+                    <h3 className="mt-4 font-display text-xl font-bold leading-snug text-[#F5F7F5] sm:text-2xl">
+                      Integrated M.Tech. in Computer Science and Engineering
+                    </h3>
+
+                    <div className="mt-1.5 font-sans text-sm font-semibold text-[#39E75F]">
+                      Erode Sengunthar Engineering College
+                    </div>
+
+                    <div className="mt-2.5 flex items-center gap-1.5 font-sans text-xs text-[#929A96]">
+                      <MapPin size={13} className="shrink-0 text-[#39E75F]/85" />
+                      <span>Perundurai, Tamil Nadu</span>
+                    </div>
+                  </div>
+
+                  {/* CGPA Metric Block */}
+                  <div className="flex shrink-0 flex-col items-start border-t border-[#18291d] pt-4 sm:items-center sm:border-l sm:border-t-0 sm:pl-6 sm:pr-2 sm:pt-0">
+                    <BarChart2 size={18} className="text-[#39E75F]" />
+                    <span className="mt-1 font-mono text-[10px] uppercase tracking-[0.18em] text-[#929A96]">
+                      CGPA
+                    </span>
+                    <div className="mt-0.5 font-display text-3xl font-extrabold tracking-tight text-[#39E75F] sm:text-4xl">
+                      8.09
+                    </div>
+                    <span className="mt-0.5 font-mono text-[10px] text-[#929A96]">
+                      (up to 8th Semester)
+                    </span>
+                  </div>
+                </div>
+
+                {/* Right Campus Facade Visual (~30%) */}
+                <div className="relative h-48 w-full shrink-0 overflow-hidden bg-[#040906] md:h-auto md:w-[31%] md:[clip-path:polygon(11%_0%,100%_0%,100%_100%,0%_100%)]">
+                  <img
+                    src={esecCampus}
+                    alt="Erode Sengunthar Engineering College campus"
+                    loading="eager"
+                    decoding="async"
+                    className="h-full w-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-105 motion-reduce:transform-none"
+                  />
+                  <div
+                    aria-hidden
+                    className="pointer-events-none absolute inset-0"
+                    style={{
+                      background:
+                        "linear-gradient(90deg, #07100a 0%, rgba(7,16,10,0.5) 28%, transparent 65%)",
+                    }}
+                  />
+                  <div
+                    aria-hidden
+                    className="pointer-events-none absolute inset-0 bg-[#39E75F]/0 transition-colors duration-300 group-hover:bg-[#39E75F]/10"
+                  />
+                </div>
               </div>
-              <div className="mt-1 font-display text-2xl font-bold text-foreground">
-                63.6%
+            </div>
+          </div>
+
+          {/* ROW 2 — SCHOOLING */}
+          <div className="relative flex flex-col gap-3 lg:flex-row lg:items-center lg:gap-0">
+            {/* Desktop Left Timeline Node */}
+            <div className="hidden w-[166px] shrink-0 items-center lg:flex">
+              <span className="rounded-full border border-[#39E75F]/45 bg-[#08130c] px-3 py-1 font-mono text-[11px] font-medium text-[#D5DDD8] shadow-[0_0_16px_-6px_rgba(57,231,95,0.45)]">
+                2019 – 2022
+              </span>
+              <div className="relative flex flex-1 items-center">
+                <span className="timeline-node-pulse h-3.5 w-3.5 shrink-0 rounded-full border-2 border-[#39E75F] bg-[#39E75F]" />
+                <span className="h-[1.5px] flex-1 bg-[#39E75F]/55" />
+              </div>
+            </div>
+
+            {/* Schooling Card */}
+            <div
+              data-reveal="right"
+              style={{ ["--reveal-delay" as string]: "90ms" }}
+              className="cyber-sheen group relative flex-1 overflow-hidden rounded-2xl border border-[#1f3426] bg-[#070d09]/95 shadow-[0_18px_48px_-22px_rgba(0,0,0,0.85)] transition-all duration-300 hover:-translate-y-0.5 hover:border-[#39E75F]/55"
+            >
+              <div
+                aria-hidden
+                className="pointer-events-none absolute inset-x-12 top-0 h-[1px] bg-gradient-to-r from-transparent via-[#39E75F]/45 to-transparent"
+              />
+
+              <div className="flex flex-col md:flex-row">
+                {/* Text & HSC/SSLC Content */}
+                <div className="relative z-10 flex flex-1 flex-col justify-between gap-6 p-6 sm:flex-row sm:items-center sm:p-7">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-[#39E75F]/40 bg-[#39E75F]/10 px-3 py-0.5 font-mono text-[10.5px] font-semibold uppercase tracking-[0.16em] text-[#39E75F]">
+                        <BookOpen size={13} />
+                        <span>Schooling</span>
+                      </span>
+                      <span className="rounded-full border border-[#223929] bg-[#08120c] px-2.5 py-0.5 font-mono text-[10px] text-[#D5DDD8] lg:hidden">
+                        2019 – 2022
+                      </span>
+                    </div>
+
+                    <h3 className="mt-4 font-display text-xl font-bold leading-snug text-[#F5F7F5] sm:text-2xl">
+                      Daniel Thomas Matric Higher Secondary School
+                    </h3>
+
+                    <div className="mt-1.5 font-sans text-sm font-medium text-[#39E75F]">
+                      Higher Secondary &amp; Secondary Education
+                    </div>
+                  </div>
+
+                  {/* HSC & SSLC Metrics */}
+                  <div className="grid shrink-0 grid-cols-2 gap-6 border-t border-[#18291d] pt-4 sm:border-l sm:border-t-0 sm:pl-6 sm:pr-2 sm:pt-0">
+                    <div>
+                      <GraduationCap size={16} className="text-[#39E75F]" />
+                      <div className="mt-1.5 font-mono text-[10px] uppercase tracking-wider text-[#929A96]">
+                        HSC (12th)
+                      </div>
+                      <div className="mt-0.5 font-display text-2xl font-bold text-[#F5F7F5]">
+                        76.1%
+                      </div>
+                    </div>
+                    <div className="border-l border-[#18291d] pl-6">
+                      <FileText size={16} className="text-[#39E75F]" />
+                      <div className="mt-1.5 font-mono text-[10px] uppercase tracking-wider text-[#929A96]">
+                        SSLC (10th)
+                      </div>
+                      <div className="mt-0.5 font-display text-2xl font-bold text-[#F5F7F5]">
+                        63.6%
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Right Stacked Books Visual (~27%) */}
+                <div className="relative h-44 w-full shrink-0 overflow-hidden bg-[#040906] md:h-auto md:w-[27%] md:[clip-path:polygon(13%_0%,100%_0%,100%_100%,0%_100%)]">
+                  <img
+                    src={schoolBooks}
+                    alt="Stacked textbooks for higher secondary education"
+                    loading="eager"
+                    decoding="async"
+                    className="h-full w-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-105 motion-reduce:transform-none"
+                  />
+                  <div
+                    aria-hidden
+                    className="pointer-events-none absolute inset-0"
+                    style={{
+                      background:
+                        "linear-gradient(90deg, #070d09 0%, rgba(7,13,9,0.5) 28%, transparent 65%)",
+                    }}
+                  />
+                  <div
+                    aria-hidden
+                    className="pointer-events-none absolute inset-0 bg-[#39E75F]/0 transition-colors duration-300 group-hover:bg-[#39E75F]/10"
+                  />
+                </div>
               </div>
             </div>
           </div>
@@ -1551,126 +1995,447 @@ function Education() {
 
 /* -------------------- INTERNSHIP EXPERIENCE -------------------- */
 
+function WazuhBrandLogo() {
+  return (
+    <img
+      src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/wazuh.svg"
+      alt="Wazuh logo"
+      width={30}
+      height={30}
+      loading="eager"
+      decoding="async"
+      draggable={false}
+      className="h-7 w-7 object-contain select-none"
+    />
+  );
+}
+
+function SplunkBrandLogo() {
+  return (
+    <img
+      src="https://api.iconify.design/simple-icons/splunk.svg?color=%2365a637"
+      alt="Splunk logo"
+      width={68}
+      height={68}
+      loading="eager"
+      decoding="async"
+      draggable={false}
+      className="h-14 w-16 object-contain select-none"
+    />
+  );
+}
+
+function MitreAttackBrandLogo() {
+  return (
+    <img
+      src={mitreAttackLogo}
+      alt="MITRE ATT&CK logo"
+      width={76}
+      height={24}
+      loading="eager"
+      decoding="async"
+      draggable={false}
+      className="h-4 w-auto max-w-[76px] object-contain select-none"
+    />
+  );
+}
+
 function InternshipExperience() {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const isInView = useInView(containerRef, { once: true });
+  const [visible, setVisible] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const sync = () => setReducedMotion(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
+
+  useEffect(() => {
+    if (isInView) {
+      setVisible(true);
+      return;
+    }
+    const check = () => {
+      const el = containerRef.current;
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      if (r.top < window.innerHeight * 0.95 && r.bottom > 0) {
+        setVisible(true);
+      }
+    };
+    check();
+    window.addEventListener("scroll", check, { passive: true });
+    return () => window.removeEventListener("scroll", check);
+  }, [isInView]);
+
   const socTools = [
-    { slug: "wazuh", name: "Wazuh", role: "SIEM & XDR Monitoring" },
-    { slug: "splunk", name: "Splunk", role: "Log Correlation & Search" },
-    { slug: "mitre", name: "MITRE ATT&CK", role: "Adversary TTP Mapping" },
+    {
+      name: "Wazuh",
+      role: "SIEM & XDR Monitoring",
+      href: "https://wazuh.com/",
+      logo: <WazuhBrandLogo />,
+    },
+    {
+      name: "Splunk",
+      role: "Log Correlation & Search",
+      href: "https://www.splunk.com/",
+      logo: <SplunkBrandLogo />,
+    },
+    {
+      name: "MITRE ATT&CK",
+      role: "Adversary TTP Mapping",
+      href: "https://attack.mitre.org/",
+      logo: <MitreAttackBrandLogo />,
+    },
   ];
 
-  const coreFocus = [
+  const coreDomains = [
     { label: "Security Monitoring", Icon: Eye },
     { label: "Log Analysis", Icon: Terminal },
     { label: "Alert Triage", Icon: Activity },
-    { label: "Incident Investigation", Icon: Search },
+    { label: "Incident Investigation", Icon: ShieldCheck },
+  ];
+
+  const activityLog = [
+    {
+      step: "01",
+      title: "Program Onboarding",
+      detail: "Task-based SOC internship",
+      completed: true,
+      final: false,
+    },
+    {
+      step: "02",
+      title: "Security Monitoring",
+      detail: "Wazuh and SIEM telemetry",
+      completed: true,
+      final: false,
+    },
+    {
+      step: "03",
+      title: "Log Investigation",
+      detail: "Log analysis and alert triage",
+      completed: true,
+      final: false,
+    },
+    {
+      step: "04",
+      title: "Program Completion",
+      detail: "October 2026",
+      completed: true,
+      final: true,
+    },
   ];
 
   return (
     <Scroll3DSection id="experience">
       <SectionLabel number="04" title="Internship Experience" />
 
-      <div className="rounded-2xl border border-border bg-card overflow-hidden shadow-2xl transition-colors duration-300 hover:border-accent/50">
-        {/* Top Terminal Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-background/60 px-6 py-3.5">
-          <div className="flex items-center gap-2.5 font-mono text-[11px] uppercase tracking-[0.2em] text-accent">
-            <span className="h-2 w-2 rounded-full bg-accent animate-pulse" />
-            <span>TriosCyber // Security Operations Center</span>
+      <motion.div
+        ref={containerRef}
+        initial={false}
+        animate={{ opacity: visible ? 1 : 0.92, y: visible || reducedMotion ? 0 : 12 }}
+        transition={{ duration: reducedMotion ? 0 : 0.5, ease: [0.22, 1, 0.36, 1] }}
+      >
+        <StarBorder
+          as="div"
+          card
+          color="#39E75F"
+          trailColor="#10B981"
+          duration={6}
+          thickness={1.2}
+          radius={16}
+          trailLength={0.28}
+          stars={2}
+          glow={0.6}
+          hover="lap"
+          clickPulse={false}
+          backgroundColor="rgba(7, 13, 10, 0.95)"
+          borderColor="#243b2c"
+          className="rounded-2xl shadow-[0_24px_60px_-24px_rgba(0,0,0,0.9)] backdrop-blur-md"
+        >
+        <div className="relative overflow-hidden rounded-2xl">
+        {/* Top subtle neon highlight */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-x-12 top-0 h-[1px] bg-gradient-to-r from-transparent via-[#39E75F]/75 to-transparent"
+        />
+        <div aria-hidden className="pointer-events-none absolute inset-0 grid-bg opacity-25" />
+
+        {/* Top Command Centre Header Bar */}
+        <div className="relative z-10 flex flex-wrap items-center justify-between gap-3 border-b border-[#18271d] bg-[#08100b]/90 px-5 py-2.5 backdrop-blur-md">
+          <div className="flex items-center gap-2 font-mono text-[10.5px] uppercase tracking-[0.2em] text-[#39E75F]">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#39E75F] shadow-[0_0_8px_#39E75F] animate-pulse motion-reduce:animate-none" />
+            <span>TRIOSCYBER // SECURITY OPERATIONS CENTER</span>
           </div>
-          <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
-            <span>Virtual</span>
-            <span>·</span>
-            <span className="text-foreground font-medium">Sep 2026 — Oct 2026</span>
+          <div className="flex flex-wrap items-center gap-3 font-mono text-[10.5px] uppercase tracking-wider text-muted-foreground">
+            <span className="inline-flex items-center gap-1.5 text-foreground/85">
+              <Monitor size={12} className="text-[#39E75F]/80" />
+              <span>Virtual</span>
+            </span>
+            <span className="text-[#23382a]">|</span>
+            <span className="inline-flex items-center gap-1.5 text-foreground/95">
+              <Calendar size={12} className="text-[#39E75F]/80" />
+              <span>September 2026 – October 2026</span>
+            </span>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-[1.35fr_1fr]">
-          {/* Left: Role & Responsibilities */}
-          <div className="flex flex-col justify-between gap-7 p-7 md:p-9">
-            <div>
-              <div className="inline-flex items-center gap-2 rounded-full border border-accent/40 bg-accent/10 px-3 py-1 font-mono text-[10px] uppercase tracking-[0.2em] text-accent">
-                <Briefcase size={12} />
-                <span>Task-Based SOC Program</span>
+        {/* Pictorial 3-Panel Command Layout */}
+        <div className="relative z-10 p-4 sm:p-5">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-[0.76fr_1.34fr_0.9fr]">
+            {/* PANEL 1 — Dedicated Pictorial SOC Workstation Visual */}
+            <div
+              data-reveal="left"
+              className="cyber-sheen group relative min-h-[220px] overflow-hidden rounded-xl border border-[#1d3124] bg-[#040906]"
+            >
+              <img
+                src={socWorkstation}
+                alt="SOC Security Operations monitoring workstation"
+                loading="eager"
+                decoding="async"
+                className="h-full w-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-105 motion-reduce:transform-none"
+              />
+              <div
+                aria-hidden
+                className="pointer-events-none absolute inset-0"
+                style={{
+                  background:
+                    "linear-gradient(180deg, rgba(4,9,6,0.45) 0%, transparent 38%, rgba(4,9,6,0.92) 100%)",
+                }}
+              />
+              {/* Top-left live indicator */}
+              <div className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full border border-[#39E75F]/45 bg-[#040a06]/85 px-2.5 py-0.5 font-mono text-[9.5px] uppercase tracking-wider text-[#39E75F] backdrop-blur-sm">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#39E75F] animate-pulse motion-reduce:animate-none" />
+                <span>SOC WORKSTATION</span>
               </div>
-
-              <h3 className="mt-5 font-display text-3xl font-bold tracking-tight md:text-5xl">
-                SOC Intern
-              </h3>
-              <div className="mt-2 font-mono text-sm text-accent">
-                TriosCyber · Virtual Internship
+              {/* Bottom visual caption */}
+              <div className="absolute inset-x-3 bottom-3 flex items-center justify-between gap-2 rounded-lg border border-[#39E75F]/25 bg-[#050c08]/88 px-3 py-2 backdrop-blur-md">
+                <div>
+                  <div className="font-mono text-[9px] uppercase tracking-[0.16em] text-[#929A96]">
+                    Organization
+                  </div>
+                  <div className="font-display text-xs font-semibold text-[#F5F7F5]">
+                    TriosCyber · Virtual
+                  </div>
+                </div>
+                <span className="inline-flex items-center gap-1 rounded-md border border-[#39E75F]/40 bg-[#39E75F]/12 px-2 py-0.5 font-mono text-[9.5px] font-semibold uppercase text-[#39E75F]">
+                  <Check size={10} />
+                  <span>Completed</span>
+                </span>
               </div>
-
-              <ul className="mt-6 space-y-3 text-sm text-muted-foreground leading-relaxed">
-                <li className="flex items-start gap-3">
-                  <CheckCircle2 size={16} className="mt-0.5 shrink-0 text-accent" />
-                  <span>Completed a task-based Security Operations Center internship program.</span>
-                </li>
-                <li className="flex items-start gap-3">
-                  <CheckCircle2 size={16} className="mt-0.5 shrink-0 text-accent" />
-                  <span>
-                    Learned security monitoring, log analysis, alert triage, and incident investigation fundamentals.
-                  </span>
-                </li>
-              </ul>
             </div>
 
-            <div className="border-t border-border/70 pt-5">
-              <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
-                Core Domains Practiced
+            {/* PANEL 2 — Role Header + Pictorial 4-Stage Workflow Map */}
+            <div
+              data-reveal
+              className="flex flex-col justify-between gap-4 rounded-xl border border-[#1d3124] bg-[#060c08]/95 p-5"
+            >
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[#39E75F]/35 bg-[#39E75F]/10 px-2.5 py-0.5 font-mono text-[9.5px] uppercase tracking-[0.18em] text-[#39E75F]">
+                    <Layers size={11} />
+                    <span>Task-Based SOC Program</span>
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 font-mono text-[9.5px] uppercase tracking-wider text-emerald-300">
+                    <CheckCircle2 size={10} />
+                    <span>Sep – Oct 2026</span>
+                  </span>
+                </div>
+
+                <div className="mt-3 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                  <h3 className="font-display text-2xl font-bold tracking-tight text-[#F5F7F5] sm:text-3xl">
+                    SOC <span className="text-[#39E75F]">Intern</span>
+                  </h3>
+                  <span className="font-mono text-xs text-[#39E75F]/90">
+                    TriosCyber · Virtual Internship
+                  </span>
+                </div>
+
+                <p className="mt-2 text-xs leading-relaxed text-slate-300">
+                  Completed task-based SOC fundamentals in security monitoring, SIEM/XDR log correlation, alert triage, and MITRE ATT&amp;CK mapping.
+                </p>
+              </div>
+
+              {/* Pictorial 2x2 Visual Node Grid for Core Domains */}
+              <div>
+                <div className="mb-2.5 flex items-center justify-between gap-2 font-mono text-[10px] uppercase tracking-[0.2em] text-[#39E75F]/90">
+                  <span className="inline-flex items-center gap-1.5">
+                    <Activity size={11} />
+                    <span>SOC Operations Pipeline</span>
+                  </span>
+                  <span className="text-[#929A96]">04 Core Domains</span>
+                </div>
+
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                  {[
+                    {
+                      step: "01",
+                      label: coreDomains[0].label,
+                      sub: "Wazuh SIEM & XDR",
+                      Icon: coreDomains[0].Icon,
+                    },
+                    {
+                      step: "02",
+                      label: coreDomains[1].label,
+                      sub: "Splunk log queries",
+                      Icon: coreDomains[1].Icon,
+                    },
+                    {
+                      step: "03",
+                      label: coreDomains[2].label,
+                      sub: "Event prioritization",
+                      Icon: coreDomains[2].Icon,
+                    },
+                    {
+                      step: "04",
+                      label: coreDomains[3].label,
+                      sub: "MITRE ATT&CK TTPs",
+                      Icon: coreDomains[3].Icon,
+                    },
+                  ].map((node) => (
+                    <div
+                      key={node.step}
+                      className="cyber-sheen group flex items-center gap-2.5 rounded-xl border border-[#1a2c20] bg-[#0a130e]/90 p-2.5 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#39E75F]/55 hover:bg-[#0e1c14]"
+                    >
+                      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-[#39E75F]/30 bg-[#0f2116] text-[#39E75F] transition-transform duration-200 group-hover:scale-105">
+                        <node.Icon size={15} />
+                      </span>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5">
+                          <span className="font-mono text-[9px] text-[#39E75F]">{node.step}</span>
+                          <span className="font-display text-[11.5px] font-semibold leading-tight text-[#F5F7F5] xl:text-xs">
+                            {node.label}
+                          </span>
+                        </div>
+                        <div className="font-mono text-[9.5px] text-slate-400">
+                          {node.sub}
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* PANEL 3 — Tools & Frameworks Stack */}
+            <div
+              data-reveal="right"
+              className="flex flex-col justify-between rounded-xl border border-[#1d3124] bg-[#060c08]/95 p-4"
+            >
+              <div>
+                <div className="mb-3 flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 font-mono text-[10.5px] uppercase tracking-[0.2em] text-[#39E75F]">
+                    <Shield size={13} />
+                    <span>Tools &amp; Frameworks</span>
+                  </div>
+                  <span className="font-mono text-[9.5px] uppercase tracking-wider text-[#929A96]">
+                    03 Stack
+                  </span>
+                </div>
+
+                <div className="space-y-2.5">
+                  {socTools.map((tool) => (
+                    <a
+                      key={tool.name}
+                      href={tool.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="cyber-btn group flex items-center justify-between gap-3 rounded-xl border border-[#19281e] bg-[#0a120d]/90 px-3 py-2.5 hover:border-[#39E75F]/55 hover:bg-[#0e1a13] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#39E75F]"
+                    >
+                      <div className="flex min-w-0 items-center gap-3">
+                        <div className="flex h-9 w-[78px] shrink-0 items-center justify-center overflow-hidden rounded-lg border border-[#1d2e23] bg-[#040806] px-1.5">
+                          {tool.logo}
+                        </div>
+                        <div className="min-w-0">
+                          <div className="font-display text-[13px] font-semibold text-[#F5F7F5] transition-colors group-hover:text-[#39E75F]">
+                            {tool.name}
+                          </div>
+                          <div className="truncate font-mono text-[10px] text-slate-400">
+                            {tool.role}
+                          </div>
+                        </div>
+                      </div>
+                      <ArrowUpRight
+                        size={14}
+                        className="shrink-0 text-slate-500 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-[#39E75F]"
+                      />
+                    </a>
+                  ))}
+                </div>
+              </div>
+
+              <div className="mt-3 rounded-lg border border-[#17281d] bg-[#09120c] px-3 py-2 font-mono text-[10px] text-slate-400">
+                Verified SIEM · XDR · Adversary TTPs
+              </div>
+            </div>
+          </div>
+
+          {/* BOTTOM HORIZONTAL PICTORIAL STEPPER — SOC Activity Log */}
+          <div className="mt-4 rounded-xl border border-[#1d3124] bg-[#060c08]/95 px-4 py-3.5 sm:px-5">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 font-mono text-[10.5px] uppercase tracking-[0.2em] text-slate-200">
+                <Terminal size={13} className="text-[#39E75F]" />
+                <span>SOC Activity Log</span>
+              </div>
+              <span className="inline-flex items-center gap-1 rounded-md border border-[#39E75F]/40 bg-[#39E75F]/10 px-2.5 py-0.5 font-mono text-[9.5px] font-semibold uppercase tracking-wider text-[#39E75F]">
+                <Check size={10} />
+                <span>Program Completed</span>
               </span>
-              <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-                {coreFocus.map((item) => (
+            </div>
+
+            <div className="relative">
+              {/* Horizontal connector beam behind steps on desktop */}
+              <div
+                aria-hidden
+                className="pointer-events-none absolute left-6 right-6 top-3.5 hidden h-[2px] bg-[#39E75F]/20 lg:block"
+              />
+              <motion.div
+                aria-hidden
+                initial={false}
+                animate={{ scaleX: visible || reducedMotion ? 1 : 0.1 }}
+                transition={{ duration: reducedMotion ? 0 : 0.9, ease: [0.22, 1, 0.36, 1] }}
+                style={{ transformOrigin: "left" }}
+                className="pointer-events-none absolute left-6 right-6 top-3.5 hidden h-[2px] bg-gradient-to-r from-[#39E75F]/75 via-[#39E75F] to-[#39E75F] shadow-[0_0_8px_rgba(57,255,20,0.5)] lg:block"
+              />
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                {activityLog.map((entry) => (
                   <div
-                    key={item.label}
-                    className="flex items-center gap-2 rounded-lg border border-border bg-background/70 px-3 py-2 font-mono text-[11px] text-foreground transition-colors hover:border-accent/50"
+                    key={entry.step}
+                    className="relative flex items-start gap-2.5 rounded-lg border border-[#16261b] bg-[#09110c]/90 p-2.5 lg:flex-col lg:gap-2 lg:border-transparent lg:bg-transparent lg:p-0"
                   >
-                    <item.Icon size={13} className="shrink-0 text-accent" />
-                    <span className="truncate">{item.label}</span>
+                    {entry.final ? (
+                      <span className="timeline-node-pulse relative z-10 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#39E75F] bg-[#39E75F] text-[#040805] shadow-[0_0_12px_rgba(57,255,20,0.75)]">
+                        <Check size={13} strokeWidth={3} />
+                      </span>
+                    ) : (
+                      <span className="relative z-10 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-[#39E75F] bg-[#060c08] font-mono text-[10px] font-bold text-[#39E75F]">
+                        {entry.step}
+                      </span>
+                    )}
+
+                    <div className="min-w-0">
+                      <div className="font-display text-xs font-semibold text-[#F5F7F5]">
+                        {entry.title}
+                      </div>
+                      <div className="font-mono text-[10px] text-slate-400">
+                        {entry.detail}
+                      </div>
+                    </div>
                   </div>
                 ))}
               </div>
             </div>
           </div>
-
-          {/* Right: Tools & Frameworks */}
-          <div className="flex flex-col justify-between gap-6 border-t border-border bg-background/35 p-7 md:p-9 lg:border-t-0 lg:border-l">
-            <div>
-              <span className="font-mono text-xs uppercase tracking-[0.2em] text-accent">
-                Tools &amp; Frameworks
-              </span>
-              <p className="mt-2 text-xs text-muted-foreground leading-relaxed">
-                Hands-on SIEM telemetry, log investigation, and threat mapping frameworks utilized during the internship.
-              </p>
-            </div>
-
-            <div className="space-y-3">
-              {socTools.map((tool) => (
-                <div
-                  key={tool.name}
-                  className="group flex items-center justify-between rounded-xl border border-border bg-card/80 px-4 py-3.5 transition-all hover:border-accent/60 hover:-translate-y-0.5"
-                >
-                  <div className="flex items-center gap-3.5">
-                    <div className="grid h-9 w-9 place-items-center rounded-lg border border-border bg-background">
-                      <BrandIcon slug={tool.slug} size={18} mono={false} />
-                    </div>
-                    <div>
-                      <div className="font-display text-sm font-semibold text-foreground group-hover:text-accent transition-colors">
-                        {tool.name}
-                      </div>
-                      <div className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
-                        {tool.role}
-                      </div>
-                    </div>
-                  </div>
-                  <ArrowUpRight
-                    size={15}
-                    className="text-muted-foreground/60 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-accent"
-                  />
-                </div>
-              ))}
-            </div>
-          </div>
         </div>
-      </div>
+        </div>
+        </StarBorder>
+      </motion.div>
     </Scroll3DSection>
   );
 }
@@ -2163,6 +2928,15 @@ function ProjectCard({
 function Work() {
   const [activeFilter, setActiveFilter] = useState<string>("All");
   const [gallerySelected, setGallerySelected] = useState<number>(0);
+  const [reducedMotion, setReducedMotion] = useState(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const sync = () => setReducedMotion(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
 
   const categories = ["All", "Cybersecurity", "Android & Safety", "AI & Automation"];
 
@@ -2181,340 +2955,945 @@ function Work() {
     (p) => p.name === currentProject.name,
   );
 
-  return (
-    <section
-      id="work"
-      className="relative scroll-mt-20 px-6 py-20 md:px-10 md:py-24 2xl:pl-24 2xl:pr-12"
-    >
-      <div className="mx-auto max-w-[1600px]">
-        {/* Header with Title and Category Filter Chips */}
-        <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between mb-8">
-          <SectionLabel number="05" title="Projects" />
+  const selectSlide = (nextIdx: number) => {
+    const total = displayedProjects.length;
+    if (!total) return;
+    const wrapped = ((nextIdx % total) + total) % total;
+    if (wrapped === gallerySelected) return;
+    setGallerySelected(wrapped);
+  };
 
-          {/* Category Filter Chips */}
-          <div className="flex flex-wrap gap-1.5">
-            {categories.map((cat) => (
-              <button
-                key={cat}
-                type="button"
-                onClick={() => {
-                  setActiveFilter(cat);
-                  setGallerySelected(0);
-                }}
-                className={`rounded-lg border px-3 py-1.5 font-mono text-xs transition-colors cursor-pointer ${
-                  activeFilter === cat
-                    ? "border-accent bg-accent/10 text-accent font-semibold"
-                    : "border-border text-muted-foreground hover:border-border/80 hover:text-foreground"
-                }`}
-              >
-                {cat}
-              </button>
-            ))}
-          </div>
+  return (
+    <Scroll3DSection id="work">
+      {/* Header with Title and Category Filter Chips */}
+        <SectionLabel number="05" title="Projects" />
+        <div className="mb-6 flex flex-wrap justify-end gap-1.5">
+          {categories.map((cat) => (
+            <button
+              key={cat}
+              type="button"
+              onClick={() => {
+                setActiveFilter(cat);
+                setGallerySelected(0);
+              }}
+              className={`cyber-btn rounded-lg border px-3 py-1.5 font-mono text-xs transition-colors cursor-pointer ${
+                activeFilter === cat
+                  ? "border-accent bg-accent/10 text-accent font-semibold"
+                  : "border-border text-muted-foreground hover:border-border/80 hover:text-foreground"
+              }`}
+            >
+              {cat}
+            </button>
+          ))}
         </div>
 
-        {/* Interface Showcase Only */}
-        <div className="rounded-2xl border border-border bg-card overflow-hidden p-6 md:p-10 shadow-2xl">
-          {/* Featured Active Viewer */}
-          <div className="grid grid-cols-1 gap-8 lg:grid-cols-[1.6fr_1fr] items-center">
-            <div className="group relative aspect-video w-full overflow-hidden rounded-xl border border-border bg-black shadow-2xl">
-              <img
-                src={currentProject.image}
-                alt={`${currentProject.name} interface`}
-                className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-background/70 via-transparent to-transparent" />
-              <div className="absolute top-4 left-4 flex items-center gap-2">
-                <span
-                  className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-xs font-semibold uppercase tracking-wider backdrop-blur-md bg-background/80"
-                  style={{ borderColor: "var(--accent)", color: "var(--accent)" }}
-                >
-                  <span className="h-1.5 w-1.5 rounded-full bg-accent animate-pulse" />
-                  {currentProject.statusBadge}
-                </span>
-              </div>
-            </div>
+        {/* Accordion Gallery + Selected Project Specs */}
+        <div className="rounded-2xl border border-border bg-card overflow-hidden p-4 sm:p-6 md:p-7 shadow-2xl">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.45fr_1fr] items-center">
+            <AccordionGallery
+              key={activeFilter}
+              items={displayedProjects.map((p) => ({
+                image: p.image,
+                label: p.name,
+                alt: `${p.name} interface`,
+                badge: p.statusBadge,
+              }))}
+              activeIndex={gallerySelected}
+              onActiveChange={selectSlide}
+              accentColor="var(--accent)"
+              overlayColor="#050807"
+              textColor="#f5f7f5"
+              height={340}
+              gap={8}
+              radius={12}
+              expandRatio={0.56}
+              parallax={0.4}
+              tilt={6}
+              trigger="hover"
+              grayscale
+            />
 
             {/* Selected Project Specs */}
-            <div className="flex flex-col justify-between">
-              <div>
-                <div className="font-mono text-xs text-accent uppercase tracking-widest">
-                  0{currentGlobalIndex + 1} — {currentProject.tag}
-                </div>
-                <h3 className="mt-2 font-display text-4xl font-bold tracking-tight md:text-5xl">
-                  {currentProject.name}
-                </h3>
-                <p className="mt-4 text-sm text-muted-foreground leading-relaxed">
-                  {currentProject.desc}
-                </p>
-
-                <div className="mt-6">
-                  <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-                    Architecture & Capabilities
-                  </span>
-                  <div className="mt-2.5 flex flex-wrap gap-2">
-                    {currentProject.highlights.map((h) => (
-                      <div
-                        key={h}
-                        className="flex items-center gap-1.5 rounded-lg border border-border bg-surface-1 px-3 py-1 font-mono text-xs"
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={`${activeFilter}-${currentProject.name}`}
+                initial={reducedMotion ? { opacity: 1 } : { opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={reducedMotion ? { opacity: 1 } : { opacity: 0, y: -6 }}
+                transition={{
+                  duration: reducedMotion ? 0 : 0.22,
+                  ease: [0.22, 1, 0.36, 1],
+                }}
+                className="flex flex-col justify-between"
+              >
+                <div>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-mono text-[11px] text-accent uppercase tracking-widest">
+                      0{currentGlobalIndex + 1} — {currentProject.tag}
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <span
+                        className="inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 font-mono text-[9.5px] font-semibold uppercase tracking-wider bg-background/80"
+                        style={{ borderColor: "var(--accent)", color: "var(--accent)" }}
                       >
-                        <CheckCircle2 size={12} className="text-accent" />
-                        <span>{h}</span>
-                      </div>
+                        <span className="h-1.5 w-1.5 rounded-full bg-accent animate-pulse" />
+                        {currentProject.statusBadge}
+                      </span>
+                      {displayedProjects.length > 1 && (
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => selectSlide(gallerySelected - 1)}
+                            aria-label="Previous project slide"
+                            className="grid h-6 w-6 place-items-center rounded-md border border-border bg-background/70 text-muted-foreground transition-colors hover:border-accent hover:text-accent cursor-pointer"
+                          >
+                            <ChevronLeft size={13} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => selectSlide(gallerySelected + 1)}
+                            aria-label="Next project slide"
+                            className="grid h-6 w-6 place-items-center rounded-md border border-border bg-background/70 text-muted-foreground transition-colors hover:border-accent hover:text-accent cursor-pointer"
+                          >
+                            <ChevronRight size={13} />
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                  <h3 className="mt-2 font-display text-3xl font-bold tracking-tight md:text-4xl">
+                    {currentProject.name}
+                  </h3>
+                  <p className="mt-2.5 text-xs text-muted-foreground leading-relaxed sm:text-sm">
+                    {currentProject.desc}
+                  </p>
+
+                  <div className="mt-4">
+                    <span className="font-mono text-[9.5px] uppercase tracking-[0.2em] text-muted-foreground">
+                      Architecture &amp; Capabilities
+                    </span>
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {currentProject.highlights.map((h) => (
+                        <div
+                          key={h}
+                          className="flex items-center gap-1.5 rounded-md border border-border bg-surface-1 px-2.5 py-1 font-mono text-[11px]"
+                        >
+                          <CheckCircle2 size={11} className="text-accent" />
+                          <span>{h}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="mt-4 flex flex-wrap gap-1.5">
+                    {currentProject.stack.map((s) => (
+                      <span
+                        key={s}
+                        className="rounded border border-border px-2 py-0.5 font-mono text-[9.5px] uppercase tracking-wider text-muted-foreground"
+                      >
+                        {s}
+                      </span>
                     ))}
                   </div>
                 </div>
 
-                <div className="mt-6 flex flex-wrap gap-1.5">
-                  {currentProject.stack.map((s) => (
-                    <span
-                      key={s}
-                      className="rounded border border-border px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider text-muted-foreground"
+                {currentProject.href && (
+                  <div className="mt-5 flex items-center gap-3">
+                    <a
+                      href={currentProject.href}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="flex items-center gap-2 rounded-lg px-4 py-2.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-background transition-opacity hover:opacity-90"
+                      style={{ background: "var(--accent)" }}
                     >
-                      {s}
-                    </span>
-                  ))}
-                </div>
-              </div>
-
-              {currentProject.href && (
-                <div className="mt-8 flex items-center gap-3">
-                  <a
-                    href={currentProject.href}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="flex items-center gap-2 rounded-xl px-5 py-3 font-mono text-xs font-semibold uppercase tracking-wider text-background transition-opacity hover:opacity-90"
-                    style={{ background: "var(--accent)" }}
-                  >
-                    <Github size={15} />
-                    <span>
-                      View Repository{currentProject.repoNote ? ` ${currentProject.repoNote}` : ""}
-                    </span>
-                  </a>
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Thumbnail Navigation Strip */}
-          <div className="mt-10 border-t border-border pt-6">
-            <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-              All Project Systems & Interfaces ({displayedProjects.length})
-            </span>
-            <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-5">
-              {displayedProjects.map((proj, idx) => (
-                <button
-                  key={proj.name}
-                  type="button"
-                  onClick={() => setGallerySelected(idx)}
-                  className={`group relative aspect-video overflow-hidden rounded-lg border transition-all cursor-pointer ${
-                    currentProject.name === proj.name
-                      ? "border-accent ring-2 ring-accent/30 scale-102"
-                      : "border-border/80 opacity-70 hover:opacity-100"
-                  }`}
-                >
-                  <img
-                    src={proj.image}
-                    alt={proj.name}
-                    className="h-full w-full object-cover"
-                  />
-                  <div className="absolute inset-0 bg-black/40 group-hover:bg-transparent transition-colors" />
-                  <span className="absolute bottom-1 left-1.5 font-mono text-[9px] font-semibold text-white drop-shadow">
-                    {proj.name}
-                  </span>
-                </button>
-              ))}
-            </div>
+                      <Github size={14} />
+                      <span>
+                        View Repository{currentProject.repoNote ? ` ${currentProject.repoNote}` : ""}
+                      </span>
+                    </a>
+                  </div>
+                )}
+              </motion.div>
+            </AnimatePresence>
           </div>
         </div>
-      </div>
-    </section>
+    </Scroll3DSection>
   );
 }
 
 
 /* -------------------- ACHIEVEMENTS & RESEARCH -------------------- */
 
-const ACHIEVEMENTS = [
+type AchievementItem = {
+  id: string;
+  award: string;
+  event: string;
+  institution: string;
+  badge: string;
+  badgeType: "project" | "category";
+  year: string;
+  desc: string;
+  Icon: React.ComponentType<{ size?: number; className?: string }>;
+};
+
+const ACHIEVEMENTS: AchievementItem[] = [
   {
-    award: "Best Innovative Idea Award",
-    event: "HACKZILLA 2k25 Hackathon · KPRIET",
-    project: "Modus Mapping",
-    year: "2025",
-    desc: "Awarded for designing an intelligent crime pattern analysis and geospatial relationship mapping platform for law enforcement workflows.",
-  },
-  {
-    award: "2nd Prize",
-    event: "VYASA 2K26 Inter-College Event · ESEC",
-    project: "Technical Presentation",
-    year: "2026",
-    desc: "Secured 2nd place at VYASA 2K26 hosted by Erode Sengunthar Engineering College.",
-  },
-  {
+    id: "03",
     award: "State Rounds Finalist",
-    event: "BitNBuild’25 Hackathon · GDSC CRCE",
-    project: "Modus Mapping",
+    event: "BitNBuild'25 Hackathon",
+    institution: "GDSC CRCE",
+    badge: "MODUS MAPPING",
+    badgeType: "project",
     year: "2025",
     desc: "Selected as State Rounds Finalist for building and pitching Modus Mapping in a multi-stage competitive hackathon.",
+    Icon: Award,
+  },
+  {
+    id: "01",
+    award: "Best Innovative Idea Award",
+    event: "HACKZILLA 2K25 Hackathon",
+    institution: "KPRIET",
+    badge: "MODUS MAPPING",
+    badgeType: "project",
+    year: "2025",
+    desc: "Awarded for designing an intelligent crime pattern analysis and geospatial relationship mapping platform for law enforcement workflows.",
+    Icon: Trophy,
+  },
+  {
+    id: "02",
+    award: "2nd Prize",
+    event: "VYASA 2K26 Inter-College Event",
+    institution: "ESEC",
+    badge: "TECHNICAL PRESENTATION",
+    badgeType: "category",
+    year: "2026",
+    desc: "Secured 2nd place at VYASA 2K26 hosted by Erode Sengunthar Engineering College.",
+    Icon: Medal,
   },
 ];
 
 function Achievements() {
-  return (
-    <Scroll3DSection id="achievements">
-      <SectionLabel number="06" title="Achievements" />
+  const [activeIndex, setActiveIndex] = useState(1);
+  const [reducedMotion, setReducedMotion] = useState(false);
+  const touchStartX = useRef<number | null>(null);
+  const sectionRef = useRef<HTMLDivElement>(null);
+  const inView = useInView(sectionRef, { once: true });
 
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-        {ACHIEVEMENTS.map((a, i) => (
-          <div
-            key={a.award + a.event}
-            className="group relative overflow-hidden rounded-xl border border-border bg-card/60 p-7 backdrop-blur-sm transition-all duration-300 hover:border-accent hover:-translate-y-1 shadow-sm"
-          >
-            <div className="flex items-center justify-between">
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const sync = () => setReducedMotion(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
+
+  const total = ACHIEVEMENTS.length;
+  const goTo = (next: number) => setActiveIndex(((next % total) + total) % total);
+  const prev = () => goTo(activeIndex - 1);
+  const next = () => goTo(activeIndex + 1);
+
+  const handleTouchStart = (e: React.TouchEvent) => {
+    touchStartX.current = e.touches[0]?.clientX ?? null;
+  };
+  const handleTouchEnd = (e: React.TouchEvent) => {
+    if (touchStartX.current === null) return;
+    const delta = (e.changedTouches[0]?.clientX ?? touchStartX.current) - touchStartX.current;
+    touchStartX.current = null;
+    if (Math.abs(delta) < 38) return;
+    delta < 0 ? next() : prev();
+  };
+
+  const renderAchievementCard = (item: AchievementItem, isActive: boolean, index: number) => {
+    const Icon = item.Icon;
+    const isProject = item.badgeType === "project";
+    return (
+      <div
+        role="group"
+        aria-roledescription="slide"
+        aria-label={`${item.id} — ${item.award}`}
+        onClick={() => goTo(index)}
+        className={`group relative flex h-full cursor-pointer flex-col justify-between overflow-hidden rounded-2xl border p-6 transition-all duration-300 ${
+          isActive
+            ? "border-[#39E75F]/80 bg-gradient-to-b from-[#0b1810] via-[#070f0a] to-[#050807] shadow-[0_18px_48px_-18px_rgba(57,231,95,0.4)] lg:-translate-y-1.5"
+            : "border-[#18261c] bg-gradient-to-b from-[#09110c]/90 to-[#050807] opacity-85 hover:-translate-y-1 hover:border-[#39E75F]/45 hover:opacity-100"
+        }`}
+      >
+        {/* Sliding Modern Highlight Frame across stationary 3 -> 1 -> 2 cards */}
+        {isActive && (
+          <>
+            <motion.span
+              layoutId="achievement-active-outline"
+              transition={{
+                type: reducedMotion ? "tween" : "spring",
+                duration: reducedMotion ? 0 : undefined,
+                stiffness: 320,
+                damping: 30,
+              }}
+              aria-hidden
+              className="pointer-events-none absolute inset-0 rounded-2xl ring-1 ring-[#39E75F]/65"
+              style={{
+                boxShadow: "inset 0 1px 0 rgba(57, 231, 95, 0.25)",
+              }}
+            />
+            <span
+              aria-hidden
+              className="pointer-events-none absolute inset-x-8 top-0 h-[2px] rounded-full bg-gradient-to-r from-transparent via-[#39E75F] to-transparent"
+            />
+            <div
+              aria-hidden
+              className="pointer-events-none absolute -top-20 left-1/2 h-40 w-64 -translate-x-1/2 rounded-full bg-[#39E75F]/15 blur-3xl"
+            />
+          </>
+        )}
+
+        <div className="relative z-10">
+          {/* Header Meta Row: Icon + Year Pill + Rank Index */}
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-center gap-3.5">
               <span
-                className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-[10px] uppercase tracking-[0.2em]"
-                style={{ borderColor: "var(--accent)", color: "var(--accent)" }}
+                className={`relative grid h-12 w-12 shrink-0 place-items-center rounded-xl border transition-all duration-300 ${
+                  isActive
+                    ? "border-[#39E75F]/60 bg-[#39E75F]/15 text-[#39E75F] shadow-[0_0_20px_-6px_rgba(57,231,95,0.65)]"
+                    : "border-[#1f3325] bg-[#0b150f] text-[#39E75F]/85 group-hover:border-[#39E75F]/45 group-hover:scale-105"
+                }`}
               >
-                <Trophy size={11} />
-                <span>{a.year}</span>
+                <Icon size={21} />
               </span>
-              <span className="font-mono text-xs text-muted-foreground">0{i + 1}</span>
+
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[#39E75F]/40 bg-[#39E75F]/10 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-[#39E75F]">
+                    <Calendar size={10} />
+                    <span>{item.year}</span>
+                  </span>
+                </div>
+                <h3
+                  className={`mt-2 font-display text-lg font-bold leading-snug sm:text-xl transition-colors ${
+                    isActive ? "text-[#39E75F]" : "text-[#F5F7F5] group-hover:text-[#39E75F]"
+                  }`}
+                >
+                  {item.award}
+                </h3>
+              </div>
             </div>
 
-            <h3 className="mt-6 font-display text-2xl font-bold leading-tight text-foreground group-hover:text-accent transition-colors">
-              {a.award}
-            </h3>
-            <div className="mt-2 font-mono text-xs text-accent">
-              {a.event}
+            <span
+              className={`rounded-md border px-2 py-0.5 font-mono text-[11px] font-bold tracking-wider transition-colors ${
+                isActive
+                  ? "border-[#39E75F]/45 bg-[#39E75F]/10 text-[#39E75F]"
+                  : "border-[#1b2c20] bg-[#070c09] text-[#929A96]"
+              }`}
+            >
+              {item.id}
+            </span>
+          </div>
+
+          {/* Event & Institution Line */}
+          <div className="mt-4 flex items-center gap-2 border-l-2 border-[#39E75F]/65 pl-3 font-mono text-xs text-[#39E75F]/95">
+            <span>{item.event}</span>
+            <span className="text-[#929A96]">·</span>
+            <span className="text-[#D5DDD8]">{item.institution}</span>
+          </div>
+
+          <p className="mt-3.5 text-xs leading-relaxed text-[#929A96] sm:text-[13px]">
+            {item.desc}
+          </p>
+        </div>
+
+        {/* Footer Tag Row */}
+        <div className="relative z-10 mt-6 flex items-center justify-between gap-2 border-t border-[#16231a] pt-3.5">
+          <span className="inline-flex items-center gap-2 rounded-lg border border-[#1d3023] bg-[#060a07] px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.16em] text-[#D5DDD8]">
+            {isProject ? (
+              <Code2 size={12} className="text-[#39E75F]" />
+            ) : (
+              <Monitor size={12} className="text-[#39E75F]" />
+            )}
+            <span>{item.badge}</span>
+          </span>
+
+          {isProject ? (
+            <a
+              href="#work"
+              onClick={(e) => e.stopPropagation()}
+              aria-label={`View ${item.badge} in Projects`}
+              className="grid h-8 w-8 place-items-center rounded-lg border border-transparent text-[#929A96] transition-all hover:border-[#39E75F]/40 hover:bg-[#39E75F]/10 hover:text-[#39E75F]"
+            >
+              <ArrowUpRight size={14} />
+            </a>
+          ) : (
+            <span aria-hidden className="grid h-8 w-8 place-items-center text-[#39E75F]/75">
+              <CheckCircle2 size={15} />
+            </span>
+          )}
+        </div>
+      </div>
+    );
+  };
+
+  return (
+    <Scroll3DSection id="achievements" className="overflow-hidden bg-[#050807]">
+      <div aria-hidden className="pointer-events-none absolute inset-0 grid-bg opacity-25" />
+
+      <div ref={sectionRef} className="relative z-10">
+        {/* Section Header: 06 ACHIEVEMENTS */}
+        <div className="mb-10">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="flex items-center gap-3.5">
+              <span className="grid h-9 w-9 place-items-center rounded-lg border border-[#39E75F]/35 bg-[#39E75F]/10 text-[#39E75F]">
+                <Trophy size={18} />
+              </span>
+              <span className="font-mono text-2xl font-bold tracking-tight text-[#39E75F] sm:text-3xl">
+                06
+              </span>
+              <div>
+                <h2 className="font-display text-lg font-bold uppercase tracking-[0.12em] text-[#F5F7F5] sm:text-xl">
+                  Achievements
+                </h2>
+                <div className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#929A96]">
+                  Recognitions · Competitions · Wins
+                </div>
+              </div>
             </div>
-            <p className="mt-3 text-sm text-muted-foreground leading-relaxed">
-              {a.desc}
-            </p>
-            <div className="mt-4 inline-block rounded-md border border-border bg-background px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
-              {a.project}
+
+            <div aria-hidden className="hidden items-center gap-1 sm:flex">
+              {[...Array(5)].map((_, i) => (
+                <span key={i} className="h-3 w-1.5 -skew-x-12 rounded-[1px] bg-[#39E75F]/70" />
+              ))}
             </div>
           </div>
-        ))}
+          <div className="mt-3 h-[1px] w-full bg-gradient-to-r from-[#39E75F]/75 via-[#39E75F]/20 to-[#18221b]" />
+        </div>
+
+        {/* Fixed-Order 3 -> 1 -> 2 Modern Achievement Cards (no swapping animations) */}
+        <div
+          role="region"
+          aria-roledescription="carousel"
+          aria-label="Achievements showcase"
+          tabIndex={0}
+          onKeyDown={(e) => {
+            if (e.key === "ArrowLeft") {
+              e.preventDefault();
+              prev();
+            } else if (e.key === "ArrowRight") {
+              e.preventDefault();
+              next();
+            }
+          }}
+          onTouchStart={handleTouchStart}
+          onTouchEnd={handleTouchEnd}
+          className="relative outline-none focus-visible:ring-2 focus-visible:ring-[#39E75F]/60 rounded-2xl"
+        >
+          <div className="flex items-center gap-3 sm:gap-4">
+            <button
+              type="button"
+              onClick={prev}
+              aria-label="Previous achievement"
+              className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-[#1d2e23] bg-[#080f0b] text-[#929A96] transition-all hover:border-[#39E75F]/60 hover:bg-[#39E75F]/10 hover:text-[#39E75F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#39E75F]"
+            >
+              <ChevronLeft size={16} />
+            </button>
+
+            {/* Desktop stationary 3 -> 1 -> 2 grid */}
+            <motion.div
+              initial={false}
+              animate={{ opacity: inView || reducedMotion ? 1 : 0.92, y: inView || reducedMotion ? 0 : 8 }}
+              transition={{ duration: reducedMotion ? 0 : 0.45 }}
+              className="hidden flex-1 grid-cols-3 items-stretch gap-5 lg:grid"
+            >
+              {ACHIEVEMENTS.map((item, idx) => (
+                <div key={item.id} className="h-full">
+                  {renderAchievementCard(item, idx === activeIndex, idx)}
+                </div>
+              ))}
+            </motion.div>
+
+            {/* Mobile / Tablet single active card in 3 -> 1 -> 2 order */}
+            <div className="min-w-0 flex-1 lg:hidden">
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={ACHIEVEMENTS[activeIndex].id}
+                  initial={reducedMotion ? { opacity: 1 } : { opacity: 0, x: 20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={reducedMotion ? { opacity: 1 } : { opacity: 0, x: -20 }}
+                  transition={{ duration: reducedMotion ? 0 : 0.22, ease: "easeOut" }}
+                >
+                  {renderAchievementCard(ACHIEVEMENTS[activeIndex], true, activeIndex)}
+                </motion.div>
+              </AnimatePresence>
+            </div>
+
+            <button
+              type="button"
+              onClick={next}
+              aria-label="Next achievement"
+              className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-[#1d2e23] bg-[#080f0b] text-[#929A96] transition-all hover:border-[#39E75F]/60 hover:bg-[#39E75F]/10 hover:text-[#39E75F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#39E75F]"
+            >
+              <ChevronRight size={16} />
+            </button>
+          </div>
+
+          {/* Pagination Dots */}
+          <div className="mt-6 flex items-center justify-center gap-2">
+            {ACHIEVEMENTS.map((item, idx) => {
+              const active = idx === activeIndex;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => goTo(idx)}
+                  aria-label={`Show achievement ${item.id}: ${item.award}`}
+                  aria-current={active ? "true" : undefined}
+                  className={`h-2 rounded-full transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#39E75F] ${
+                    active
+                      ? "w-6 bg-[#39E75F] shadow-[0_0_10px_#39E75F]"
+                      : "w-2 bg-[#233829] hover:bg-[#39E75F]/55"
+                  }`}
+                />
+              );
+            })}
+          </div>
+        </div>
       </div>
     </Scroll3DSection>
   );
 }
 
-const RESEARCH = [
-  {
-    name: "Zero-Trust Physical Handovers: A Low-Latency Android DPC Framework for Mitigating Unintended Data Exposure",
-    status: "ICCCIoT 2026 · Paper ID: 309",
-    desc: "Co-authored and presented research at ICCCIoT 2026 — International Conference on Computing, Communication, and Internet of Things (24–25 September 2026 · Sri Sairam Engineering College, Chennai). Explores an unrooted Android Device Policy Controller (DPC) framework using application isolation, USB restrictions, and TEE-backed cryptographic key management during physical device handovers.",
-  },
-];
+const RESEARCH_PAPER = {
+  conference: "ICCCIoT 2026",
+  paperId: "309",
+  title:
+    "Zero-Trust Physical Handovers: A Low-Latency Android DPC Framework for Mitigating Unintended Data Exposure",
+  date: "24 – 25 September 2026",
+  institution: "Erode Sengunthar Engineering College",
+  track: "Networks",
+  location: "Sri Sairam Engineering College, Chennai",
+  desc: "Presented research exploring an unrooted Android DPC framework using application isolation, USB restrictions, and TEE-backed cryptographic key management.",
+};
 
-const ONGOING = [
+type OngoingSystem = {
+  id: string;
+  name: string;
+  fullName?: string;
+  status: string;
+  desc: string;
+  image: string;
+  imageAlt: string;
+  href: string;
+};
+
+const ONGOING: OngoingSystem[] = [
   {
+    id: "01",
     name: "S.H.I.E.L.D",
-    status: "Active Dev",
-    desc: "Secure Handover Integrity, Evidence, Logging and Delegation — unrooted Android DPC security framework with application isolation, USB restrictions, TEE cryptographic key management, and emergency lockdown.",
+    fullName: "Secure Handover Integrity, Evidence, Logging and Delegation.",
+    status: "ACTIVE DEVELOPMENT",
+    desc: "Unrooted Android DPC security framework with application isolation, USB restrictions, TEE cryptographic key management, and emergency lockdown.",
+    image: "/projects/shield.jpg",
+    imageAlt: "S.H.I.E.L.D Android Device Policy Controller security framework interface",
+    href: "#work",
   },
   {
+    id: "02",
     name: "LandGuard AI",
-    status: "Active Dev",
-    desc: "AI-powered landslide risk monitoring and early-warning platform using satellite imagery, rainfall, terrain, and soil data with an interactive React-Leaflet GIS dashboard.",
+    status: "ACTIVE DEVELOPMENT",
+    desc: "AI-powered landslide risk monitoring and early-warning platform using satellite imagery, rainfall data, terrain and soil data with an interactive React-Leaflet GIS dashboard.",
+    image: "/projects/landguard.jpg",
+    imageAlt: "LandGuard AI geospatial landslide monitoring and early warning dashboard",
+    href: "#work",
   },
 ];
-
-function ResearchCard({
-  item,
-  i,
-}: {
-  item: { name: string; status: string; desc: string };
-  i: number;
-}) {
-  return (
-    <div
-      className="group relative overflow-hidden rounded-xl border border-border bg-card/60 p-6 md:p-8 backdrop-blur-sm transition-all duration-300 hover:border-accent hover:-translate-y-1 shadow-sm"
-    >
-      <div className="flex items-center justify-between">
-        <span
-          className="rounded-full border px-3 py-1 font-mono text-[10px] uppercase tracking-[0.2em]"
-          style={{ borderColor: "var(--accent)", color: "var(--accent)" }}
-        >
-          {item.status}
-        </span>
-        <span className="font-mono text-xs text-muted-foreground">
-          0{i + 1}
-        </span>
-      </div>
-      <h3 className="mt-6 font-display text-2xl font-bold leading-tight md:text-3xl text-foreground group-hover:text-accent transition-colors">
-        {item.name}
-      </h3>
-      <p className="mt-3 text-sm text-muted-foreground leading-relaxed">{item.desc}</p>
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -bottom-16 -right-16 h-40 w-40 rounded-full opacity-0 blur-3xl transition-opacity duration-500 group-hover:opacity-40"
-        style={{ background: "var(--accent)" }}
-      />
-    </div>
-  );
-}
 
 function Research() {
-  return (
-    <Scroll3DSection id="research">
-      <SectionLabel number="07" title="Research & Publications" />
+  const sectionRef = useRef<HTMLDivElement>(null);
+  const inView = useInView(sectionRef, { once: true });
+  const [reducedMotion, setReducedMotion] = useState(false);
 
-      <div className="grid grid-cols-1 gap-6">
-        {RESEARCH.map((r, i) => (
-          <div
-            key={r.name}
-            className="group relative overflow-hidden rounded-xl border border-border bg-card/60 p-7 md:p-9 backdrop-blur-sm transition-all duration-300 hover:border-accent shadow-sm"
-          >
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <span
-                className="rounded-full border px-3 py-1 font-mono text-[10px] uppercase tracking-[0.2em]"
-                style={{ borderColor: "var(--accent)", color: "var(--accent)" }}
-              >
-                {r.status}
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const sync = () => setReducedMotion(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
+
+  return (
+    <Scroll3DSection id="research" className="overflow-hidden bg-[#050807]">
+      <div aria-hidden className="pointer-events-none absolute inset-0 grid-bg opacity-25" />
+      {/* Subtle bottom cyber wave backdrop */}
+      <svg
+        aria-hidden
+        viewBox="0 0 1440 200"
+        preserveAspectRatio="none"
+        fill="none"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-36 w-full opacity-35"
+      >
+        <defs>
+          <linearGradient id="researchWaveGrad" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stopColor="#39E75F" stopOpacity="0.05" />
+            <stop offset="50%" stopColor="#39E75F" stopOpacity="0.55" />
+            <stop offset="100%" stopColor="#39E75F" stopOpacity="0.08" />
+          </linearGradient>
+        </defs>
+        <path
+          d="M0 155 C240 95, 420 185, 720 130 C1020 75, 1200 175, 1440 120"
+          stroke="url(#researchWaveGrad)"
+          strokeWidth="1.4"
+          strokeDasharray="3 5"
+        />
+        <path
+          d="M0 175 C280 120, 480 195, 780 145 C1060 98, 1240 190, 1440 145"
+          stroke="url(#researchWaveGrad)"
+          strokeWidth="1.2"
+          strokeDasharray="2 6"
+        />
+      </svg>
+
+      <div ref={sectionRef} className="relative z-10">
+        {/* Section Header: 07 RESEARCH & PUBLICATIONS */}
+        <div className="mb-8">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="flex items-center gap-3.5">
+              <span className="grid h-9 w-9 place-items-center rounded-lg border border-[#39E75F]/45 bg-[#39E75F]/10 text-[#39E75F] shadow-[0_0_16px_-4px_rgba(57,231,95,0.45)]">
+                <BookOpen size={18} />
               </span>
-              <span className="font-mono text-xs text-muted-foreground">
-                24–25 September 2026 · Chennai
+              <span className="font-mono text-2xl font-bold tracking-tight text-[#39E75F] sm:text-3xl">
+                07
               </span>
+              <div>
+                <h2 className="font-display text-lg font-bold uppercase tracking-[0.12em] text-[#F5F7F5] sm:text-xl">
+                  Research &amp; Publications
+                </h2>
+                <div className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#929A96]">
+                  Papers · Conferences · Research Work
+                </div>
+              </div>
             </div>
-            <h3 className="mt-5 font-display text-2xl font-bold leading-tight md:text-3xl text-foreground group-hover:text-accent transition-colors">
-              {r.name}
-            </h3>
-            <p className="mt-3 max-w-4xl text-sm text-muted-foreground leading-relaxed">
-              {r.desc}
-            </p>
-            <div className="mt-6 flex flex-wrap gap-2">
-              {[
-                "Android DPC",
-                "Zero-Trust Handover",
-                "TEE Key Management",
-                "USB Isolation",
-                "Audit Logging",
-              ].map((tag) => (
-                <span
-                  key={tag}
-                  className="rounded-md border border-border bg-background/80 px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider text-muted-foreground"
-                >
-                  {tag}
-                </span>
+
+            <div aria-hidden className="hidden items-center gap-1 sm:flex">
+              {[...Array(5)].map((_, i) => (
+                <span key={i} className="h-3 w-1.5 -skew-x-12 rounded-[1px] bg-[#39E75F]/80" />
               ))}
             </div>
           </div>
-        ))}
-      </div>
-
-      <div className="mt-16">
-        <div className="mb-8 flex items-baseline gap-4">
-          <span className="font-mono text-[11px] uppercase tracking-[0.3em] text-muted-foreground">
-            Ongoing Research Systems
-          </span>
-          <span className="h-px flex-1 bg-border" />
+          <div className="mt-3 h-[1px] w-full bg-gradient-to-r from-[#39E75F]/85 via-[#39E75F]/35 to-[#18221b]" />
         </div>
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-          {ONGOING.map((r, i) => (
-            <ResearchCard key={r.name} item={r} i={i} />
-          ))}
+
+        {/* Main Featured Research Card */}
+        <motion.div
+          initial={false}
+          animate={{ opacity: inView || reducedMotion ? 1 : 0.92, y: inView || reducedMotion ? 0 : 10 }}
+          transition={{ duration: reducedMotion ? 0 : 0.45, ease: [0.22, 1, 0.36, 1] }}
+        >
+          <StarBorder
+            as="div"
+            card
+            color="#39E75F"
+            trailColor="#7DFF9B"
+            duration={5.5}
+            thickness={1.3}
+            radius={16}
+            trailLength={0.32}
+            stars={1}
+            glow={0.75}
+            hover="lap"
+            clickPulse={false}
+            backgroundColor="rgba(7, 14, 10, 0.95)"
+            borderColor="rgba(57, 231, 95, 0.45)"
+            className="group rounded-2xl shadow-[0_0_45px_-18px_rgba(57,231,95,0.4)]"
+          >
+          <div className="relative overflow-hidden rounded-2xl">
+            {/* Subtle top-edge neon beam */}
+            <div
+              aria-hidden
+              className="pointer-events-none absolute inset-x-12 top-0 h-[1px] bg-gradient-to-r from-transparent via-[#39E75F] to-transparent opacity-80"
+            />
+            <div
+              aria-hidden
+              className="pointer-events-none absolute -top-20 -left-16 h-64 w-64 rounded-full bg-[#39E75F]/15 blur-3xl"
+            />
+
+            <div className="grid grid-cols-1 lg:grid-cols-[0.42fr_1fr]">
+              {/* Left Graphic Visual: Android DPC Shield Device */}
+              <div className="relative flex min-h-[250px] items-center justify-center overflow-hidden bg-[#040906] px-6 py-8 lg:min-h-[290px]">
+                <div aria-hidden className="pointer-events-none absolute inset-0 grid-bg opacity-35" />
+                <div
+                  aria-hidden
+                  className="pointer-events-none absolute h-44 w-44 rounded-full bg-[#39E75F]/18 blur-2xl"
+                />
+
+                {/* Slanted neon divider edge on desktop */}
+                <div
+                  aria-hidden
+                  className="pointer-events-none absolute inset-y-0 right-0 hidden w-[1px] origin-center -skew-x-[11deg] bg-gradient-to-b from-[#39E75F]/20 via-[#39E75F]/75 to-[#39E75F]/20 lg:block"
+                />
+
+                {/* Orbital dashed arc + pulsing circular holo base */}
+                <svg
+                  aria-hidden
+                  viewBox="0 0 240 220"
+                  fill="none"
+                  className="pointer-events-none absolute h-56 w-60 opacity-85"
+                >
+                  <ellipse
+                    cx="120"
+                    cy="110"
+                    rx="96"
+                    ry="54"
+                    transform="rotate(-14 120 110)"
+                    stroke="#39E75F"
+                    strokeOpacity="0.48"
+                    strokeWidth="1.15"
+                    strokeDasharray="5 5"
+                    className="phone-orbit"
+                  />
+                  <ellipse
+                    cx="120"
+                    cy="185"
+                    rx="74"
+                    ry="14"
+                    stroke="#39E75F"
+                    strokeOpacity="0.48"
+                    strokeWidth="1.2"
+                  />
+                  <ellipse
+                    cx="120"
+                    cy="185"
+                    rx="52"
+                    ry="9"
+                    stroke="#39E75F"
+                    strokeOpacity="0.72"
+                    strokeWidth="1.1"
+                    strokeDasharray="4 4"
+                    className="phone-orbit"
+                  />
+                </svg>
+
+                {/* Smartphone frame with CSS levitation, screen scan sweep, shield pulse & floating nodes */}
+                <div className="relative z-10 flex items-center justify-center">
+                  <div className="phone-levitate relative flex h-44 w-24 flex-col items-center justify-center overflow-hidden rounded-[18px] border-2 border-[#39E75F]/85 bg-gradient-to-b from-[#0b1b11] via-[#06110a] to-[#040906] shadow-[0_0_32px_-6px_rgba(57,231,95,0.6)] transition-transform duration-500">
+                    {/* Subtle internal cyber grid */}
+                    <div aria-hidden className="pointer-events-none absolute inset-0 grid-bg opacity-35" />
+
+                    {/* Animated vertical security scan beam */}
+                    <div
+                      aria-hidden
+                      className="phone-scan pointer-events-none absolute inset-x-0 h-8 bg-gradient-to-b from-transparent via-[#39E75F]/30 to-[#39E75F]/60"
+                    />
+
+                    {/* Top earpiece notch + live LED dot */}
+                    <div className="absolute top-2 flex items-center gap-1">
+                      <span className="h-1 w-6 rounded-full bg-[#39E75F]/50" />
+                      <span className="h-1 w-1 rounded-full bg-[#39E75F] animate-pulse motion-reduce:animate-none" />
+                    </div>
+
+                    {/* Pulsing zero-trust protection ripple around Shield + Lock */}
+                    <div className="relative grid h-14 w-12 place-items-center">
+                      <span
+                        aria-hidden
+                        className="phone-pulse pointer-events-none absolute h-11 w-11 rounded-full border border-[#39E75F]/80"
+                      />
+                      <div className="relative grid place-items-center">
+                        <Shield
+                          size={44}
+                          className="text-[#39E75F] drop-shadow-[0_0_12px_rgba(57,231,95,0.8)]"
+                          fill="rgba(57,231,95,0.18)"
+                        />
+                        <Lock size={16} className="absolute text-[#F5F7F5]" />
+                      </div>
+                    </div>
+
+                    <span className="relative z-10 mt-1 font-mono text-[8px] uppercase tracking-[0.2em] text-[#39E75F]/85">
+                      DPC // TEE
+                    </span>
+                  </div>
+
+                  {/* Floating Badge Left: Android */}
+                  <div className="phone-badge-a absolute -left-14 top-12 grid h-11 w-11 place-items-center rounded-xl border border-[#39E75F]/50 bg-[#09150d]/95 text-[#39E75F] shadow-[0_0_22px_-6px_rgba(57,231,95,0.55)] backdrop-blur-sm transition-colors duration-300 group-hover:border-[#39E75F]">
+                    <svg viewBox="0 0 24 24" className="h-5 w-5 fill-current" aria-hidden>
+                      <path d="M17.6 9.48l1.84-3.18c.16-.31.04-.69-.26-.85-.29-.15-.65-.06-.83.22l-1.88 3.24a11.43 11.43 0 0 0-8.94 0L5.65 5.67c-.19-.28-.54-.37-.83-.22-.3.16-.42.54-.26.85l1.84 3.18C4.88 10.97 3.84 12.84 3.6 15h16.8c-.24-2.16-1.28-4.03-2.8-5.52zM9 12.75a.75.75 0 1 1 0-1.5.75.75 0 0 1 0 1.5zm6 0a.75.75 0 1 1 0-1.5.75.75 0 0 1 0 1.5z" />
+                    </svg>
+                  </div>
+
+                  {/* Floating Badge Top-Right: TEE Chip */}
+                  <div className="phone-badge-b absolute -right-14 top-3 grid h-11 w-11 place-items-center rounded-xl border border-[#39E75F]/50 bg-[#09150d]/95 text-[#39E75F] shadow-[0_0_22px_-6px_rgba(57,231,95,0.55)] backdrop-blur-sm transition-colors duration-300 group-hover:border-[#39E75F]">
+                    <Cpu size={19} />
+                  </div>
+
+                  {/* Floating Badge Bottom-Right: Isolated Storage */}
+                  <div className="phone-badge-a absolute -right-12 bottom-3 grid h-10 w-10 place-items-center rounded-xl border border-[#39E75F]/50 bg-[#09150d]/95 text-[#39E75F] shadow-[0_0_22px_-6px_rgba(57,231,95,0.55)] backdrop-blur-sm transition-colors duration-300 group-hover:border-[#39E75F]">
+                    <Folder size={17} />
+                  </div>
+                </div>
+              </div>
+
+              {/* Right Details Panel */}
+              <div className="relative flex min-w-0 flex-col justify-between p-6 sm:p-7 lg:pl-8">
+                <div>
+                  {/* Conference + Date header */}
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <span className="inline-flex items-center gap-2 rounded-full border border-[#39E75F]/50 bg-[#39E75F]/10 px-3.5 py-1 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[#39E75F]">
+                      <GraduationCap size={14} />
+                      <span>
+                        {RESEARCH_PAPER.conference} • PAPER ID: {RESEARCH_PAPER.paperId}
+                      </span>
+                    </span>
+
+                    <span className="inline-flex items-center gap-2 font-mono text-xs text-[#D5DDD8]">
+                      <Calendar size={13} className="text-[#39E75F]" />
+                      <span>{RESEARCH_PAPER.date}</span>
+                    </span>
+                  </div>
+
+                  {/* Title with neon-green accent left bar */}
+                  <div className="mt-5 flex items-stretch gap-4">
+                    <div aria-hidden className="w-1 shrink-0 rounded-full bg-[#39E75F] shadow-[0_0_12px_rgba(57,231,95,0.75)]" />
+                    <h3 className="font-display text-xl font-bold leading-snug text-[#F5F7F5] sm:text-2xl md:text-[26px]">
+                      {RESEARCH_PAPER.title}
+                    </h3>
+                  </div>
+
+                  {/* Concise Research Description */}
+                  <p className="mt-3.5 max-w-3xl text-xs leading-relaxed text-[#929A96] sm:text-sm">
+                    {RESEARCH_PAPER.desc}
+                  </p>
+                </div>
+
+                {/* Bottom 3-Column Metadata Strip: Institution | Track | Venue */}
+                <div className="mt-6 grid grid-cols-1 gap-4 border-t border-[#18281d] pt-4 sm:grid-cols-3 sm:gap-0 sm:divide-x sm:divide-[#18281d]">
+                  <div className="flex items-start gap-2.5 sm:pr-4">
+                    <GraduationCap size={16} className="mt-0.5 shrink-0 text-[#39E75F]" />
+                    <div className="min-w-0">
+                      <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#929A96]">
+                        Institution
+                      </div>
+                      <div className="mt-0.5 font-sans text-xs font-semibold text-[#F5F7F5] sm:text-[13px]">
+                        {RESEARCH_PAPER.institution}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex items-start gap-2.5 sm:px-4">
+                    <Layers size={16} className="mt-0.5 shrink-0 text-[#39E75F]" />
+                    <div className="min-w-0">
+                      <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#929A96]">
+                        Track
+                      </div>
+                      <div className="mt-0.5 font-sans text-xs font-semibold text-[#F5F7F5] sm:text-[13px]">
+                        {RESEARCH_PAPER.track}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex items-start gap-2.5 sm:pl-4">
+                    <MapPin size={16} className="mt-0.5 shrink-0 text-[#39E75F]" />
+                    <div className="min-w-0">
+                      <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#929A96]">
+                        Venue
+                      </div>
+                      <div className="mt-0.5 font-sans text-xs font-semibold text-[#F5F7F5] sm:text-[13px]">
+                        {RESEARCH_PAPER.location}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          </StarBorder>
+        </motion.div>
+
+        {/* Sub-Section: ONGOING RESEARCH SYSTEMS */}
+        <div className="mt-14">
+          <div className="mb-8">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="flex items-center gap-3.5">
+                <span className="grid h-9 w-9 place-items-center rounded-lg border border-[#39E75F]/35 bg-[#39E75F]/10 text-[#39E75F]">
+                  <Layers size={18} />
+                </span>
+                <div>
+                  <h3 className="font-display text-lg font-bold uppercase tracking-[0.12em] text-[#F5F7F5] sm:text-xl">
+                    Ongoing Research Systems
+                  </h3>
+                  <div className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#929A96]">
+                    Active Research · Prototypes · Development
+                  </div>
+                </div>
+              </div>
+
+              <div aria-hidden className="hidden items-center gap-1 sm:flex">
+                {[...Array(5)].map((_, i) => (
+                  <span key={i} className="h-3 w-1.5 -skew-x-12 rounded-[1px] bg-[#39E75F]/70" />
+                ))}
+              </div>
+            </div>
+            <div className="mt-3 h-[1px] w-full bg-gradient-to-r from-[#39E75F]/75 via-[#39E75F]/20 to-[#18221b]" />
+          </div>
+
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+            {ONGOING.map((sys) => (
+              <div
+                key={sys.name}
+                className="group relative flex flex-col overflow-hidden rounded-2xl border border-[#39E75F]/35 bg-[#080f0b]/95 transition-all duration-300 hover:-translate-y-1 hover:border-[#39E75F]/80 hover:shadow-[0_0_32px_-12px_rgba(57,231,95,0.4)] sm:flex-row"
+              >
+                {/* Left Existing Visual Screenshot */}
+                <div className="relative h-48 w-full shrink-0 overflow-hidden bg-[#040706] sm:h-auto sm:w-[40%]">
+                  <img
+                    src={sys.image}
+                    alt={sys.imageAlt}
+                    loading="eager"
+                    decoding="async"
+                    className="h-full w-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-105 motion-reduce:transform-none"
+                  />
+                  <div
+                    aria-hidden
+                    className="pointer-events-none absolute inset-0"
+                    style={{
+                      background:
+                        "linear-gradient(90deg, rgba(8,15,11,0.12) 0%, rgba(8,15,11,0.55) 75%, #080f0b 100%)",
+                    }}
+                  />
+                </div>
+
+                {/* Right Project Details */}
+                <div className="relative flex min-w-0 flex-1 flex-col justify-between p-6">
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center rounded-full border border-[#39E75F]/45 bg-[#39E75F]/10 px-3 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-[#39E75F]">
+                        {sys.status}
+                      </span>
+                      <span className="font-mono text-xs font-semibold text-[#929A96]">
+                        {sys.id}
+                      </span>
+                    </div>
+
+                    <h4 className="mt-4 font-display text-2xl font-bold text-[#F5F7F5] transition-colors group-hover:text-[#39E75F]">
+                      {sys.name}
+                    </h4>
+
+                    {sys.fullName && (
+                      <div className="mt-1 font-sans text-xs font-medium text-[#D5DDD8]/90">
+                        {sys.fullName}
+                      </div>
+                    )}
+
+                    <p className="mt-2.5 text-xs leading-relaxed text-[#929A96] sm:text-[13px]">
+                      {sys.desc}
+                    </p>
+                  </div>
+
+                  <div className="mt-5 flex justify-end">
+                    <a
+                      href={sys.href}
+                      aria-label={`Explore ${sys.name} in Projects`}
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#213527] bg-[#060a07] text-[#39E75F] transition-all hover:border-[#39E75F] hover:bg-[#39E75F]/15"
+                    >
+                      <ArrowUpRight size={15} />
+                    </a>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
     </Scroll3DSection>
@@ -2573,12 +3952,8 @@ function Journey() {
   const lineHeight = useTransform(scrollYProgress, [0, 1], ["0%", "100%"]);
 
   return (
-    <section
-      id="journey"
-      ref={ref}
-      className="relative scroll-mt-20 px-6 py-20 md:px-10 md:py-24 2xl:pl-24 2xl:pr-12"
-    >
-      <div className="mx-auto max-w-[1600px]">
+    <Scroll3DSection id="journey">
+      <div ref={ref}>
         <SectionLabel number="08" title="The Journey" />
 
         <div className="relative mx-auto max-w-4xl pl-12 md:pl-24">
@@ -2590,11 +3965,16 @@ function Journey() {
             <div className="h-full w-full" style={{ background: "var(--accent)" }} />
           </motion.div>
 
-          {TIMELINE.map((block) => (
-            <div key={block.year} className="mb-16" style={{ transformStyle: "preserve-3d" }}>
+          {TIMELINE.map((block, bIdx) => (
+            <div
+              key={block.year}
+              data-reveal="left"
+              style={{ transformStyle: "preserve-3d", ["--reveal-delay" as string]: `${bIdx * 60}ms` }}
+              className="mb-16"
+            >
               <div className="relative mb-8">
                 <span
-                  className="absolute -left-12 top-2 h-3 w-3 rounded-full ring-4 md:-left-24"
+                  className="timeline-node-pulse absolute -left-12 top-2 h-3 w-3 rounded-full ring-4 md:-left-24"
                   style={{
                     background: "var(--accent)",
                     boxShadow: "0 0 0 6px var(--background)",
@@ -2630,7 +4010,7 @@ function Journey() {
           ))}
         </div>
       </div>
-    </section>
+    </Scroll3DSection>
   );
 }
 
@@ -2676,11 +4056,16 @@ function Counter({ to, suffix }: { to: number; suffix: string }) {
 
 function Stats() {
   return (
-    <section className="relative border-y border-border px-6 py-16 md:px-10 2xl:pl-24 2xl:pr-12">
-      <div className="mx-auto grid max-w-[1600px] grid-cols-2 gap-10 md:grid-cols-5">
-        {STATS.map((s) => (
-          <div key={s.label} className="text-center md:text-left">
-            <div className="font-display text-5xl font-bold tracking-tight text-accent md:text-6xl">
+    <Scroll3DSection className="border-y border-border !py-16">
+      <div className="grid grid-cols-2 gap-6 sm:gap-8 md:grid-cols-5">
+        {STATS.map((s, idx) => (
+          <div
+            key={s.label}
+            data-reveal="scale"
+            style={{ ["--reveal-delay" as string]: `${idx * 60}ms` }}
+            className="cyber-sheen rounded-xl border border-border/60 bg-card/30 px-4 py-5 text-center transition-colors hover:border-accent/55 md:text-left"
+          >
+            <div className="font-display text-4xl font-bold tracking-tight text-accent sm:text-5xl md:text-6xl">
               <Counter to={s.n} suffix={s.suffix} />
             </div>
             <div className="mt-2 font-mono text-[10px] uppercase tracking-[0.25em] text-muted-foreground">
@@ -2689,30 +4074,562 @@ function Stats() {
           </div>
         ))}
       </div>
-    </section>
+    </Scroll3DSection>
   );
 }
 
 /* -------------------- CONTACT -------------------- */
 
+function WhatsAppBrandSvg({ className = "h-4 w-4" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} fill="currentColor" aria-hidden>
+      <path d="M12.031 2c-5.516 0-9.969 4.453-9.969 9.969 0 1.766.469 3.484 1.344 5l-1.406 5.156 5.281-1.375c1.469.797 3.109 1.219 4.75 1.219 5.516 0 9.969-4.453 9.969-9.969S17.547 2 12.031 2zm5.813 14.125c-.25.703-1.438 1.344-2 1.422-.516.078-1.172.109-1.891-.125-.438-.141-1-.328-1.719-.641-3.016-1.297-4.984-4.328-5.141-4.531-.141-.203-1.219-1.625-1.219-3.094 0-1.469.766-2.188 1.047-2.484.266-.297.594-.375.797-.375.203 0 .391 0 .563.016.188 0 .438-.078.672.516.25.609.859 2.094.938 2.25.078.156.125.344.031.547-.109.203-.156.328-.313.516-.156.172-.328.391-.469.531-.156.156-.313.328-.141.641.188.313.813 1.344 1.75 2.172 1.203 1.078 2.219 1.406 2.531 1.563.313.156.5.125.688-.078.188-.219.797-.938 1.016-1.266.203-.313.422-.266.703-.156.297.109 1.844.875 2.156 1.031.313.156.516.234.594.359.078.125.078.734-.172 1.438z" />
+    </svg>
+  );
+}
+
+function LinkedInBrandSvg({ className = "h-4 w-4" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} fill="currentColor" aria-hidden>
+      <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z" />
+    </svg>
+  );
+}
+
+// Simplified real-world Earth continent polygons ([lon, lat] degrees)
+const WORLD_LAND_POLYGONS: [number, number][][] = [
+  // North America
+  [[-168,65],[-162,71],[-135,70],[-105,72],[-82,66],[-78,53],[-62,51],[-55,47],[-67,44],[-76,35],[-81,25],[-88,21],[-84,10],[-78,8],[-84,9],[-92,15],[-106,20],[-114,31],[-124,41],[-128,51],[-140,59],[-156,57],[-166,60]],
+  // Greenland
+  [[-55,60],[-42,60],[-20,70],[-18,81],[-46,83],[-68,76],[-52,68]],
+  // South America
+  [[-79,9],[-71,12],[-61,10],[-50,1],[-35,-6],[-39,-15],[-41,-22],[-48,-27],[-54,-34],[-64,-41],[-67,-54],[-74,-52],[-74,-40],[-71,-30],[-71,-18],[-81,-5],[-78,2]],
+  // Europe (incl. Scandinavia & Mediterranean rim)
+  [[-9,37],[-9,43],[-2,43],[-5,48],[2,51],[8,54],[5,61],[16,69],[28,71],[42,67],[58,69],[58,52],[46,44],[39,47],[29,46],[28,41],[22,38],[18,40],[14,41],[12,44],[6,43],[0,39],[-5,36]],
+  // UK & Ireland
+  [[-8,52],[-5,58],[-1,58],[1,51],[-5,50]],
+  // Africa
+  [[-17,15],[-13,28],[-6,36],[10,37],[25,32],[33,31],[43,12],[51,12],[40,-5],[41,-15],[35,-24],[28,-33],[18,-35],[12,-16],[9,4],[2,6],[-8,4],[-16,11]],
+  // Madagascar
+  [[44,-25],[47,-25],[50,-15],[49,-12],[45,-16]],
+  // Eurasia, Middle East, Indian Subcontinent & East/SE Asia
+  [[28,41],[36,36],[35,31],[40,21],[44,13],[59,22],[56,26],[62,25],[68,23],[73,19],[77,8],[81,16],[89,22],[94,19],[98,14],[103,2],[105,10],[109,13],[108,21],[116,23],[122,31],[120,39],[126,35],[129,40],[136,44],[141,54],[162,60],[178,66],[168,70],[130,72],[104,76],[74,73],[58,69],[58,52],[47,44],[38,42]],
+  // Japan
+  [[130,31],[135,34],[141,38],[145,44],[140,42],[136,36],[131,34]],
+  // Australia
+  [[114,-22],[122,-17],[131,-12],[136,-15],[142,-11],[146,-18],[153,-28],[150,-37],[140,-38],[131,-32],[121,-34],[115,-34],[113,-26]],
+];
+
+function isWorldLand(latDeg: number, lonDeg: number): boolean {
+  for (const poly of WORLD_LAND_POLYGONS) {
+    let inside = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const xi = poly[i][0], yi = poly[i][1];
+      const xj = poly[j][0], yj = poly[j][1];
+      const intersect =
+        yi > latDeg !== yj > latDeg &&
+        lonDeg < ((xj - xi) * (latDeg - yi)) / (yj - yi + 1e-9) + xi;
+      if (intersect) inside = !inside;
+    }
+    if (inside) return true;
+  }
+  return false;
+}
+
+const WORLD_SPHERE_DOTS: { lat: number; lon: number; land: boolean }[] = (() => {
+  const pts: { lat: number; lon: number; land: boolean }[] = [];
+  for (let latDeg = -64; latDeg <= 78; latDeg += 3.8) {
+    const cosLat = Math.max(0.22, Math.cos((latDeg * Math.PI) / 180));
+    const stepLon = 3.8 / cosLat;
+    for (let lonDeg = -180; lonDeg < 180; lonDeg += stepLon) {
+      const land = isWorldLand(latDeg, lonDeg);
+      // Keep dense points for continents + sparse grid dots across oceans
+      if (land || (Math.abs(Math.round(latDeg / 7.6)) % 2 === 0 && Math.abs(Math.round(lonDeg / stepLon)) % 3 === 0)) {
+        pts.push({
+          lat: (latDeg * Math.PI) / 180,
+          lon: (lonDeg * Math.PI) / 180,
+          land,
+        });
+      }
+    }
+  }
+  return pts;
+})();
+
+// Pre-projected static Earth dots at initial orientation so continents show immediately on SSR / first paint
+const WORLD_STATIC_SVG_DOTS = (() => {
+  const angle0 = -0.35; // Focus Atlantic / Europe / Africa / Americas / Western Asia cleanly
+  const tilt = 0.24;
+  const cx = 260, cy = 205, r = 132;
+  const cosT = Math.cos(tilt), sinT = Math.sin(tilt);
+  const out: { x: number; y: number; r: number; o: number }[] = [];
+  for (const d of WORLD_SPHERE_DOTS) {
+    if (!d.land) continue;
+    const lonRot = d.lon + angle0;
+    const cosLat = Math.cos(d.lat);
+    const x3 = cosLat * Math.sin(lonRot);
+    const yRaw = -Math.sin(d.lat);
+    const zRaw = cosLat * Math.cos(lonRot);
+    const y3 = yRaw * cosT - zRaw * sinT;
+    const z3 = yRaw * sinT + zRaw * cosT;
+    if (z3 < 0.04) continue;
+    const depth = (z3 + 0.04) / 1.04;
+    out.push({
+      x: Math.round((cx + x3 * r * 0.97) * 10) / 10,
+      y: Math.round((cy + y3 * r * 0.97) * 10) / 10,
+      r: Number((1.1 + depth * 0.95).toFixed(2)),
+      o: Number((0.35 + depth * 0.65).toFixed(2)),
+    });
+  }
+  return out;
+})();
+
+function CyberGlobeVisual() {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const [canvasReady, setCanvasReady] = useState(false);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let reduced = mq.matches;
+    const onMq = () => {
+      reduced = mq.matches;
+    };
+    mq.addEventListener("change", onMq);
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    const size = 340;
+    canvas.width = size * dpr;
+    canvas.height = size * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    let startTime = performance.now();
+    const revDurationMs = 52000; // 45–60s smooth full Earth revolution
+    const tilt = 0.24;
+    const cosT = Math.cos(tilt);
+    const sinT = Math.sin(tilt);
+    let raf = 0;
+    let isVisible = false;
+
+    const draw = (now: number) => {
+      const elapsed = Math.max(0, now - startTime);
+      const angle = reduced ? -0.35 : -0.35 + (elapsed / revDurationMs) * Math.PI * 2;
+      ctx.clearRect(0, 0, size, size);
+      const cx = size / 2;
+      const cy = size / 2;
+      const r = size * 0.4;
+
+      // Ambient sphere aura
+      const aura = ctx.createRadialGradient(cx, cy, r * 0.25, cx, cy, r * 1.24);
+      aura.addColorStop(0, "rgba(57, 231, 95, 0.28)");
+      aura.addColorStop(0.68, "rgba(57, 231, 95, 0.12)");
+      aura.addColorStop(1, "rgba(3, 8, 6, 0)");
+      ctx.fillStyle = aura;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r * 1.24, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Dark translucent core + bright emerald limb glow
+      const core = ctx.createRadialGradient(cx - r * 0.22, cy - r * 0.22, r * 0.08, cx, cy, r);
+      core.addColorStop(0, "rgba(20, 66, 34, 0.78)");
+      core.addColorStop(0.7, "rgba(4, 16, 9, 0.88)");
+      core.addColorStop(0.95, "rgba(57, 231, 95, 0.42)");
+      core.addColorStop(1, "rgba(57, 231, 95, 0.68)");
+      ctx.fillStyle = core;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Crisp wireframe latitude & longitude ellipses
+      ctx.strokeStyle = "rgba(57, 231, 95, 0.28)";
+      ctx.lineWidth = 0.9;
+      for (const latDeg of [-50, -25, 0, 25, 50]) {
+        const phi = (latDeg * Math.PI) / 180;
+        const ry = Math.cos(phi) * r;
+        const yOff = -Math.sin(phi) * r * cosT;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy + yOff, ry, Math.max(2, ry * 0.2), 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      for (let m = 0; m < 6; m++) {
+        const mAngle = angle + (m * Math.PI) / 6;
+        const rx = Math.abs(Math.cos(mAngle)) * r;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, Math.max(3, rx), r, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // Luminous outer globe rim (compositor-fast glow without software shadowBlur)
+      ctx.strokeStyle = "rgba(57, 231, 95, 0.22)";
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.strokeStyle = "rgba(88, 255, 128, 0.92)";
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Projected Real-World Earth Continents
+      for (const d of WORLD_SPHERE_DOTS) {
+        const lonRot = d.lon + angle;
+        const cosLat = Math.cos(d.lat);
+        const x3 = cosLat * Math.sin(lonRot);
+        const yRaw = -Math.sin(d.lat);
+        const zRaw = cosLat * Math.cos(lonRot);
+        const y3 = yRaw * cosT - zRaw * sinT;
+        const z3 = yRaw * sinT + zRaw * cosT;
+        if (z3 < -0.04) continue;
+
+        const depth = (z3 + 0.04) / 1.04;
+        const px = cx + x3 * r * 0.97;
+        const py = cy + y3 * r * 0.97;
+
+        if (d.land) {
+          const alpha = Math.max(0.32, Math.min(1, 0.36 + depth * 0.64));
+          const dotR = 1.25 + depth * 1.15;
+          ctx.fillStyle = `rgba(116, 255, 148, ${alpha.toFixed(2)})`;
+          ctx.beginPath();
+          ctx.arc(px, py, dotR, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.fillStyle = `rgba(57, 231, 95, ${(0.12 + depth * 0.14).toFixed(2)})`;
+          ctx.beginPath();
+          ctx.arc(px, py, 0.7, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      if (!reduced && isVisible) {
+        raf = requestAnimationFrame(draw);
+      }
+    };
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const nextVisible = entries.some((e) => e.isIntersecting);
+        if (nextVisible && !isVisible) {
+          isVisible = true;
+          cancelAnimationFrame(raf);
+          raf = requestAnimationFrame(draw);
+        } else if (!nextVisible && isVisible) {
+          isVisible = false;
+          cancelAnimationFrame(raf);
+          raf = 0;
+        }
+      },
+      { rootMargin: "120px" },
+    );
+    observer.observe(canvas);
+
+    draw(performance.now());
+    setCanvasReady(true);
+    return () => {
+      cancelAnimationFrame(raf);
+      observer.disconnect();
+      mq.removeEventListener("change", onMq);
+    };
+  }, []);
+
+  const globeParticles = [
+    { top: "14%", left: "26%", delay: "0s", size: 3 },
+    { top: "22%", left: "74%", delay: "1.1s", size: 2.5 },
+    { top: "68%", left: "78%", delay: "0.7s", size: 3 },
+    { top: "74%", left: "24%", delay: "1.9s", size: 2.5 },
+    { top: "48%", left: "16%", delay: "1.4s", size: 2 },
+    { top: "30%", left: "84%", delay: "2.3s", size: 2.5 },
+  ];
+
+  return (
+    <div
+      data-reveal="scale"
+      className="relative mx-auto flex h-[350px] w-full max-w-[360px] select-none items-center justify-center sm:h-[410px] sm:max-w-[460px] lg:h-[440px] lg:max-w-[530px]"
+    >
+      {/* Ambient Soft Pulsing Green Glow & Ground Projection Glow */}
+      <div
+        aria-hidden
+        className="globe-ambient-pulse pointer-events-none absolute left-1/2 top-[45%] h-60 w-60 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#39E75F]/20 blur-3xl sm:h-72 sm:w-72"
+      />
+      <div
+        aria-hidden
+        className="globe-ambient-pulse pointer-events-none absolute bottom-5 left-1/2 h-14 w-48 -translate-x-1/2 rounded-full bg-[#39E75F]/45 blur-2xl sm:w-64"
+      />
+
+      {/* Subtle Floating Micro-Particles */}
+      {globeParticles.map((p, idx) => (
+        <span
+          key={idx}
+          aria-hidden
+          className="globe-particle pointer-events-none absolute rounded-full bg-[#74FF94] shadow-[0_0_8px_#39E75F]"
+          style={{
+            top: p.top,
+            left: p.left,
+            width: p.size,
+            height: p.size,
+            animationDelay: p.delay,
+          }}
+        />
+      ))}
+
+      {/* Back / Framing HUD Layer: Ground Rings, Scanning Arcs, Connectors & Reticles */}
+      <svg
+        aria-hidden
+        viewBox="0 0 520 430"
+        fill="none"
+        className="pointer-events-none absolute inset-0 z-10 h-full w-full"
+      >
+        {/* Rotating Dotted Circular Scanning Indicator Arcs (27s & 29s) */}
+        <g className="orbit-scan-ring" style={{ transformOrigin: "260px 205px" }}>
+          <circle
+            cx="260"
+            cy="205"
+            r="176"
+            stroke="#39E75F"
+            strokeOpacity="0.45"
+            strokeWidth="2.5"
+            strokeDasharray="3 8 3 8 3 8 3 8 3 999"
+          />
+          <path
+            d="M260 29 A176 176 0 0 1 404 102"
+            stroke="#39E75F"
+            strokeOpacity="0.72"
+            strokeWidth="3.2"
+            strokeDasharray="3 6"
+          />
+        </g>
+
+        <g className="orbit-scan-ring-rev" style={{ transformOrigin: "260px 205px" }}>
+          <circle
+            cx="260"
+            cy="205"
+            r="156"
+            stroke="#39E75F"
+            strokeOpacity="0.25"
+            strokeWidth="1.2"
+            strokeDasharray="4 14 28 14"
+          />
+        </g>
+
+        {/* Wireframe Digital Globe Core (immediate SSR visibility + blends with rotating 3D dot canvas) */}
+        <circle cx="260" cy="205" r="134" fill="url(#globeCoreGrad)" stroke="#39E75F" strokeOpacity="0.62" strokeWidth="1.5" />
+        <ellipse cx="260" cy="205" rx="134" ry="30" stroke="#39E75F" strokeOpacity="0.28" strokeWidth="1" strokeDasharray="3 4" />
+        <ellipse cx="260" cy="145" rx="119" ry="22" stroke="#39E75F" strokeOpacity="0.22" strokeWidth="0.9" />
+        <ellipse cx="260" cy="265" rx="119" ry="22" stroke="#39E75F" strokeOpacity="0.22" strokeWidth="0.9" />
+        <ellipse cx="260" cy="205" rx="46" ry="134" stroke="#39E75F" strokeOpacity="0.22" strokeWidth="0.9" />
+        <ellipse cx="260" cy="205" rx="94" ry="134" stroke="#39E75F" strokeOpacity="0.24" strokeWidth="0.9" strokeDasharray="3 4" />
+
+        {/* Pre-projected real-world Earth continent dots for immediate SSR visibility */}
+        {!canvasReady && (
+          <g aria-hidden>
+            {WORLD_STATIC_SVG_DOTS.map((pt, idx) => (
+              <circle key={idx} cx={pt.x} cy={pt.y} r={pt.r} fill="#74FF94" fillOpacity={pt.o} />
+            ))}
+          </g>
+        )}
+
+        {/* Three Concentric Ground Projection Rings + Projector Beam */}
+        <ellipse cx="260" cy="368" rx="146" ry="26" stroke="#39E75F" strokeOpacity="0.32" strokeWidth="1.2" />
+        <ellipse cx="260" cy="368" rx="112" ry="19" stroke="#39E75F" strokeOpacity="0.55" strokeWidth="1.5" strokeDasharray="36 12" />
+        <ellipse cx="260" cy="368" rx="74" ry="12" stroke="#39E75F" strokeOpacity="0.88" strokeWidth="1.8" />
+        <ellipse cx="260" cy="368" rx="34" ry="6" fill="#39E75F" fillOpacity="0.45" />
+
+        <path
+          d="M205 322 L236 368 L284 368 L315 322 Z"
+          fill="url(#globeProjectorCone)"
+          opacity="0.48"
+        />
+
+        {/* HUD framing reticles */}
+        <path d="M406 88 H414 V96" stroke="#39E75F" strokeOpacity="0.7" strokeWidth="1.4" />
+        <path d="M138 206 H146 M142 202 V210" stroke="#39E75F" strokeOpacity="0.6" strokeWidth="1.2" />
+        <path d="M398 300 H406 V292" stroke="#39E75F" strokeOpacity="0.65" strokeWidth="1.4" />
+
+        {/* Connector lines pointing from stationary contact panels to globe */}
+        <path d="M118 68 L184 126" stroke="#39E75F" strokeOpacity="0.75" strokeWidth="1.2" />
+        <circle cx="184" cy="126" r="4" fill="#39E75F" />
+        <circle cx="184" cy="126" r="8" stroke="#39E75F" strokeOpacity="0.4" strokeWidth="1" />
+
+        <path d="M412 174 L358 204" stroke="#39E75F" strokeOpacity="0.75" strokeWidth="1.2" />
+        <circle cx="358" cy="204" r="4" fill="#39E75F" />
+        <circle cx="358" cy="204" r="8" stroke="#39E75F" strokeOpacity="0.4" strokeWidth="1" />
+
+        <path d="M128 346 L204 274" stroke="#39E75F" strokeOpacity="0.75" strokeWidth="1.2" />
+        <circle cx="204" cy="274" r="4" fill="#39E75F" />
+        <circle cx="204" cy="274" r="8" stroke="#39E75F" strokeOpacity="0.4" strokeWidth="1" />
+
+        <defs>
+          <radialGradient id="globeCoreGrad" cx="42%" cy="38%" r="65%">
+            <stop offset="0%" stopColor="#143a21" stopOpacity="0.62" />
+            <stop offset="70%" stopColor="#05130a" stopOpacity="0.72" />
+            <stop offset="100%" stopColor="#39E75F" stopOpacity="0.28" />
+          </radialGradient>
+          <linearGradient id="globeProjectorCone" x1="260" y1="322" x2="260" y2="368" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#39E75F" stopOpacity="0" />
+            <stop offset="100%" stopColor="#39E75F" stopOpacity="0.85" />
+          </linearGradient>
+        </defs>
+      </svg>
+
+      {/* 3D Orbital Stage (preserve-3d so rings pass BEHIND & IN FRONT of the Z=0 globe!) */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center"
+        style={{ perspective: "920px", transformStyle: "preserve-3d" }}
+      >
+        {/* Volumetric Rotating Dotted Globe Canvas at Z=0 */}
+        <div
+          className="relative flex items-center justify-center rounded-full"
+          style={{ transform: "translateZ(0px) translateY(-10px)" }}
+        >
+          <canvas
+            ref={canvasRef}
+            aria-hidden
+            className="h-[215px] w-[215px] rounded-full sm:h-[290px] sm:w-[290px] lg:h-[325px] lg:w-[325px]"
+          />
+        </div>
+
+        {/* ORBITAL RING 1 — Horizontal/Tilted -12deg, 14s continuous CW revolution with 2 travelling nodes */}
+        <div
+          className="pointer-events-none absolute h-[300px] w-[300px] sm:h-[360px] sm:w-[360px] lg:h-[390px] lg:w-[390px]"
+          style={{
+            transform: "translateY(-10px) rotateZ(-12deg) rotateX(72deg)",
+            transformStyle: "preserve-3d",
+          }}
+        >
+          <div
+            className="orbit-ring-1 relative h-full w-full rounded-full border border-[#39E75F]/65 shadow-[0_0_18px_rgba(57,231,95,0.35)]"
+            style={{ transformStyle: "preserve-3d" }}
+          >
+            {/* Primary Glowing Node */}
+            <span
+              className="absolute -top-1.5 left-1/2 h-3 w-3 -translate-x-1/2 rounded-full bg-[#9CFF9E] shadow-[0_0_14px_4px_rgba(57,231,95,0.9)]"
+              style={{ transform: "rotateX(-72deg)" }}
+            />
+            {/* Secondary Opposite Node */}
+            <span
+              className="absolute -bottom-1 left-1/2 h-2 w-2 -translate-x-1/2 rounded-full bg-[#39E75F] shadow-[0_0_10px_2px_rgba(57,231,95,0.8)]"
+              style={{ transform: "rotateX(-72deg)" }}
+            />
+          </div>
+        </div>
+
+        {/* ORBITAL RING 2 — Tilted +22deg, 21s continuous CCW revolution with dashed ring & travelling node */}
+        <div
+          className="pointer-events-none absolute h-[285px] w-[285px] sm:h-[340px] sm:w-[340px] lg:h-[372px] lg:w-[372px]"
+          style={{
+            transform: "translateY(-10px) rotateZ(22deg) rotateX(68deg)",
+            transformStyle: "preserve-3d",
+          }}
+        >
+          <div
+            className="orbit-ring-2 relative h-full w-full rounded-full border border-dashed border-[#39E75F]/45"
+            style={{ transformStyle: "preserve-3d" }}
+          >
+            <span
+              className="absolute left-0 top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#74FF94] shadow-[0_0_12px_3px_rgba(57,231,95,0.85)]"
+              style={{ transform: "rotateX(-68deg)" }}
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* 1. Top-Left Stationary HUD Panel: WHATSAPP // CONNECTED */}
+      <a
+        href={CONTACT.whatsapp}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="cyber-btn group/badge absolute left-0 top-5 z-30 flex items-center gap-2 rounded-xl border border-[#39E75F]/55 bg-[#030806]/92 px-2.5 py-1.5 shadow-[0_0_22px_-8px_rgba(57,231,95,0.55)] backdrop-blur-md hover:border-[#39E75F] sm:left-2 sm:top-6 sm:gap-2.5 sm:px-3 sm:py-2"
+        style={{ transform: "translateZ(95px)" }}
+      >
+        <span className="grid h-6 w-6 shrink-0 place-items-center rounded-lg border border-[#39E75F]/40 bg-[#39E75F]/12 text-[#39E75F] sm:h-7 sm:w-7">
+          <WhatsAppBrandSvg className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+        </span>
+        <div className="leading-tight">
+          <div className="font-mono text-[8px] uppercase tracking-[0.16em] text-[#F5F7F5] sm:text-[9px]">
+            WHATSAPP //
+          </div>
+          <div className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[#39E75F] sm:text-[11px]">
+            CONNECTED
+          </div>
+        </div>
+      </a>
+
+      {/* 2. Right-Side Stationary HUD Panel: LINKEDIN // ACTIVE */}
+      <a
+        href={CONTACT.linkedin}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="cyber-btn group/badge absolute right-0 top-[35%] z-30 flex items-center gap-2 rounded-xl border border-[#39E75F]/55 bg-[#030806]/92 px-2.5 py-1.5 shadow-[0_0_22px_-8px_rgba(57,231,95,0.55)] backdrop-blur-md hover:border-[#39E75F] sm:right-1 sm:gap-2.5 sm:px-3 sm:py-2"
+        style={{ transform: "translateZ(95px)" }}
+      >
+        <span className="grid h-6 w-6 shrink-0 place-items-center rounded-lg border border-[#39E75F]/40 bg-[#39E75F]/12 text-[#39E75F] sm:h-7 sm:w-7">
+          <LinkedInBrandSvg className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+        </span>
+        <div className="leading-tight">
+          <div className="font-mono text-[8px] uppercase tracking-[0.16em] text-[#F5F7F5] sm:text-[9px]">
+            LINKEDIN //
+          </div>
+          <div className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[#39E75F] sm:text-[11px]">
+            ACTIVE
+          </div>
+        </div>
+      </a>
+
+      {/* 3. Bottom-Left Stationary HUD Panel: EMAIL // RESEARCH */}
+      <a
+        href={CONTACT.gmail}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="cyber-btn group/badge absolute bottom-9 left-0 z-30 flex items-center gap-2 rounded-xl border border-[#39E75F]/55 bg-[#030806]/92 px-2.5 py-1.5 shadow-[0_0_22px_-8px_rgba(57,231,95,0.55)] backdrop-blur-md hover:border-[#39E75F] sm:bottom-10 sm:left-2 sm:gap-2.5 sm:px-3 sm:py-2"
+        style={{ transform: "translateZ(95px)" }}
+      >
+        <span className="grid h-6 w-6 shrink-0 place-items-center rounded-lg border border-[#39E75F]/40 bg-[#39E75F]/12 text-[#39E75F] sm:h-7 sm:w-7">
+          <Mail size={14} className="sm:h-[15px] sm:w-[15px]" />
+        </span>
+        <div className="leading-tight">
+          <div className="font-mono text-[8px] uppercase tracking-[0.16em] text-[#F5F7F5] sm:text-[9px]">
+            EMAIL //
+          </div>
+          <div className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[#39E75F] sm:text-[11px]">
+            RESEARCH
+          </div>
+        </div>
+      </a>
+    </div>
+  );
+}
+
 function Contact() {
   return (
-    <section
+    <Scroll3DSection
       id="contact"
-      className="relative scroll-mt-20 overflow-hidden px-6 py-20 md:px-10 md:py-24 2xl:pl-24 2xl:pr-12"
+      disableOutro
+      className="overflow-hidden"
+      backdrop={<CyberBackdrop />}
     >
-      <CyberBackdrop />
-      <div className="relative mx-auto max-w-[1600px]">
+      <div className="relative">
         <SectionLabel number="09" title="Let's Connect" />
 
-        <h2 className="font-display text-[13vw] font-bold leading-[0.9] tracking-[-0.04em] md:text-[9vw]">
-          LET'S BUILD <br />
-          THE NEXT <br />
-          GENERATION <br />
-          OF <span className="text-accent italic font-light">security.</span>
-        </h2>
+        <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-[1.1fr_0.9fr]">
+          <div>
+            <h2 className="font-display text-[12vw] font-bold leading-[0.9] tracking-[-0.04em] sm:text-[9.5vw] lg:text-[6.2vw] xl:text-[5.5vw]">
+              LET&apos;S BUILD <br />
+              THE NEXT <br />
+              GENERATION <br />
+              OF <span className="text-accent italic font-light">security.</span>
+            </h2>
+          </div>
 
-        <div className="mt-16 grid grid-cols-1 gap-10 md:grid-cols-[1fr_auto] md:items-end">
+          <CyberGlobeVisual />
+        </div>
+
+        <div className="mt-14 grid grid-cols-1 gap-10 md:grid-cols-[1fr_auto] md:items-end">
           <p className="max-w-md text-base text-muted-foreground">
             Open to research collaborations, security engineering roles, and
             audacious ideas. Reach me at{" "}
@@ -2740,7 +4657,7 @@ function Contact() {
                 {...(b.external
                   ? { target: "_blank", rel: "noreferrer" }
                   : { download: true })}
-                className="group inline-flex items-center gap-2 rounded-full border border-border px-5 py-3 font-mono text-[11px] uppercase tracking-[0.2em] transition-all hover:border-accent hover:text-accent"
+                className="cyber-btn group inline-flex items-center gap-2 rounded-full border border-border px-5 py-3 font-mono text-[11px] uppercase tracking-[0.2em] hover:border-accent hover:text-accent"
               >
                 <b.icon size={14} />
                 {b.label}
@@ -2754,44 +4671,62 @@ function Contact() {
           <span>Built with intent · Thoothukudi, India</span>
         </div>
       </div>
-    </section>
+    </Scroll3DSection>
   );
 }
 
 /* -------------------- CURSOR GLOW -------------------- */
 
 function CursorGlow() {
-  const x = useMotionValue(-200);
-  const y = useMotionValue(-200);
+  const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const move = (e: MouseEvent) => {
-      x.set(e.clientX);
-      y.set(e.clientY);
+    let raf = 0;
+    let mx = -400;
+    let my = -400;
+    const apply = () => {
+      raf = 0;
+      const el = ref.current;
+      if (el) el.style.transform = `translate3d(${mx - 150}px, ${my - 150}px, 0)`;
     };
-    window.addEventListener("mousemove", move);
-    return () => window.removeEventListener("mousemove", move);
-  }, [x, y]);
-  const bg = useTransform([x, y], ([cx, cy]) =>
-    `radial-gradient(300px circle at ${cx}px ${cy}px, color-mix(in oklab, var(--accent) 10%, transparent), transparent 70%)`,
-  );
+    const move = (e: MouseEvent) => {
+      mx = e.clientX;
+      my = e.clientY;
+      if (!raf) raf = requestAnimationFrame(apply);
+    };
+    window.addEventListener("mousemove", move, { passive: true });
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("mousemove", move);
+    };
+  }, []);
   return (
-    <motion.div
+    <div
+      ref={ref}
       aria-hidden
-      className="pointer-events-none fixed inset-0 z-30 hidden md:block"
-      style={{ background: bg as unknown as string }}
+      className="pointer-events-none fixed left-0 top-0 z-30 hidden h-[300px] w-[300px] rounded-full md:block"
+      style={{
+        transform: "translate3d(-400px, -400px, 0)",
+        background:
+          "radial-gradient(circle, color-mix(in oklab, var(--accent) 9%, transparent) 0%, transparent 70%)",
+      }}
     />
   );
 }
 
-/* -------------------- SCROLL PROGRESS BAR -------------------- */
+/* -------------------- SCROLL PROGRESS BAR & CYBER TELEMETRY SCROLL UI -------------------- */
 
 function ScrollProgress() {
   const { scrollYProgress } = useScroll();
   const scaleX = useSpring(scrollYProgress, { stiffness: 200, damping: 30 });
   return (
     <motion.div
+      aria-hidden
       className="fixed left-0 right-0 top-0 z-[60] h-[2px] origin-left"
-      style={{ scaleX, background: "var(--accent)" }}
+      style={{
+        scaleX,
+        background: "linear-gradient(90deg, color-mix(in oklab, var(--accent) 45%, transparent), var(--accent))",
+        boxShadow: "0 0 12px color-mix(in oklab, var(--accent) 70%, transparent)",
+      }}
     />
   );
 }
@@ -2799,6 +4734,30 @@ function ScrollProgress() {
 /* -------------------- TECH STACK & SKILLS -------------------- */
 
 type Logo = { name: string; slug: string; darkInvert?: boolean };
+
+const BRAND_LOGO_URLS: Record<string, string> = {
+  python: "https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/python/python-original.svg",
+  react: "https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/react/react-original.svg",
+  typescript: "https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/typescript/typescript-original.svg",
+  nodedotjs: "https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/nodejs/nodejs-original.svg",
+  express: "https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/express/express-original.svg",
+  mongodb: "https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/mongodb/mongodb-original.svg",
+  supabase: "https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/supabase/supabase-original.svg",
+  sqlite: "https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/sqlite/sqlite-original.svg",
+  linux: "https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/linux/linux-original.svg",
+  windows11: "https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/windows11/windows11-original.svg",
+  git: "https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/git/git-original.svg",
+  github: "https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/github/github-original.svg",
+  tailwindcss: "https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/tailwindcss/tailwindcss-original.svg",
+  vite: "https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/vitejs/vitejs-original.svg",
+  androidstudio: "https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/androidstudio/androidstudio-original.svg",
+  burpsuite: "https://api.iconify.design/simple-icons/burpsuite.svg?color=%23ff6633",
+  wireshark: "https://api.iconify.design/simple-icons/wireshark.svg?color=%231679a7",
+  metasploit: "https://api.iconify.design/simple-icons/metasploit.svg?color=%232596be",
+  splunk: "https://api.iconify.design/simple-icons/splunk.svg?color=%2365a637",
+  wazuh: "https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/wazuh.svg",
+  nmap: "https://nmap.org/images/sitelogo-nmap.svg",
+};
 
 function BrandIcon({
   slug,
@@ -2815,185 +4774,15 @@ function BrandIcon({
   mono?: boolean;
   className?: string;
 }) {
-  const baseClass = `${mono ? "logo-mono " : ""}select-none shrink-0 ${className}`.trim();
-
-  if (slug === "nmap") {
-    return (
-      <svg
-        width={size}
-        height={size}
-        viewBox="0 0 24 24"
-        fill="none"
-        aria-hidden
-        data-dark-invert={darkInvert ? "true" : undefined}
-        className={baseClass}
-      >
-        <path
-          d="M1.5 12C4.2 7.2 8 5 12 5s7.8 2.2 10.5 7c-2.7 4.8-6.5 7-10.5 7s-7.8-2.2-10.5-7Z"
-          stroke="#38BDF8"
-          strokeWidth="1.75"
-          strokeLinejoin="round"
-        />
-        <circle cx="12" cy="12" r="3.6" stroke="#0EA5E9" strokeWidth="1.75" />
-        <circle cx="12" cy="12" r="1.4" fill="#38BDF8" />
-        <path
-          d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2"
-          stroke="#38BDF8"
-          strokeWidth="1.5"
-          strokeLinecap="round"
-        />
-      </svg>
-    );
-  }
-
-  if (slug === "windows11") {
-    return (
-      <svg
-        width={size}
-        height={size}
-        viewBox="0 0 24 24"
-        fill="none"
-        aria-hidden
-        className={baseClass}
-      >
-        <rect x="2" y="2" width="9.2" height="9.2" rx="1" fill="#0078D4" />
-        <rect x="12.8" y="2" width="9.2" height="9.2" rx="1" fill="#0078D4" />
-        <rect x="2" y="12.8" width="9.2" height="9.2" rx="1" fill="#0078D4" />
-        <rect x="12.8" y="12.8" width="9.2" height="9.2" rx="1" fill="#0078D4" />
-      </svg>
-    );
-  }
-
-  if (slug === "wazuh") {
-    return (
-      <svg
-        width={size}
-        height={size}
-        viewBox="0 0 24 24"
-        fill="none"
-        aria-hidden
-        className={baseClass}
-      >
-        <path
-          d="M12 2L3.5 5.8v5.9c0 5.3 3.6 9.9 8.5 11.3 4.9-1.4 8.5-6 8.5-11.3V5.8L12 2Z"
-          stroke="#00A9E0"
-          strokeWidth="1.75"
-          strokeLinejoin="round"
-        />
-        <path
-          d="M6.8 9.2l2.1 6.1 3.1-4.3 3.1 4.3 2.1-6.1"
-          stroke="#38BDF8"
-          strokeWidth="1.9"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </svg>
-    );
-  }
-
-  if (slug === "mitre") {
-    return (
-      <svg
-        width={size}
-        height={size}
-        viewBox="0 0 24 24"
-        fill="none"
-        aria-hidden
-        className={baseClass}
-      >
-        <path
-          d="M12 2.5L4 6.5v5.5c0 4.9 3.4 9.1 8 10.5 4.6-1.4 8-5.6 8-10.5V6.5l-8-4Z"
-          stroke="#F43F5E"
-          strokeWidth="1.75"
-          strokeLinejoin="round"
-        />
-        <path
-          d="M8 10h8M8 13.5h5M12 7.5v9"
-          stroke="#FB7185"
-          strokeWidth="1.5"
-          strokeLinecap="round"
-        />
-      </svg>
-    );
-  }
-
-  if (slug === "splunk") {
-    return (
-      <svg
-        width={size}
-        height={size}
-        viewBox="0 0 24 24"
-        fill="none"
-        aria-hidden
-        className={baseClass}
-      >
-        <rect x="2" y="3" width="20" height="18" rx="4" stroke="#65A637" strokeWidth="1.6" fill="#65A637" fillOpacity="0.12" />
-        <path
-          d="M7.5 8.5l4 3.5-4 3.5"
-          stroke="#65A637"
-          strokeWidth="2.2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        <path
-          d="M13 15.5h3.5"
-          stroke="#22C55E"
-          strokeWidth="2.2"
-          strokeLinecap="round"
-        />
-      </svg>
-    );
-  }
-
-  if (slug === "sqlite") {
-    return (
-      <svg
-        width={size}
-        height={size}
-        viewBox="0 0 24 24"
-        fill="none"
-        aria-hidden
-        className={baseClass}
-      >
-        <ellipse cx="12" cy="6" rx="7.5" ry="2.8" stroke="#38BDF8" strokeWidth="1.75" fill="#0EA5E9" fillOpacity="0.15" />
-        <path
-          d="M4.5 6v12c0 1.55 3.36 2.8 7.5 2.8s7.5-1.25 7.5-2.8V6"
-          stroke="#38BDF8"
-          strokeWidth="1.75"
-        />
-        <path
-          d="M4.5 12c0 1.55 3.36 2.8 7.5 2.8s7.5-1.25 7.5-2.8"
-          stroke="#0EA5E9"
-          strokeWidth="1.6"
-        />
-      </svg>
-    );
-  }
-
-  if (slug === "express") {
-    return (
-      <svg
-        width={size}
-        height={size}
-        viewBox="0 0 24 24"
-        fill="none"
-        aria-hidden
-        data-dark-invert={darkInvert ? "true" : undefined}
-        className={baseClass}
-      >
-        <path
-          d="M3.5 14.8c0-2.6 1.7-4.5 4.2-4.5 2.4 0 4 1.7 4 4.3v.6H5.2c.2 1.6 1.3 2.5 2.8 2.5 1.1 0 2-.4 2.7-1.1l1 1.1c-.9 1-2.2 1.5-3.8 1.5-2.7 0-4.4-1.8-4.4-4.4Zm6.6-.9c-.2-1.4-1-2.2-2.4-2.2s-2.2.8-2.5 2.2h4.9ZM13.5 10.6h1.9l2 2.9 2-2.9h1.9l-2.9 4.2 3.1 4.4h-1.9l-2.2-3.1-2.2 3.1h-1.9l3.1-4.4-2.9-4.2Z"
-          fill="currentColor"
-        />
-      </svg>
-    );
-  }
+  const src = BRAND_LOGO_URLS[slug] ?? `https://cdn.simpleicons.org/${slug}`;
+  const invertClass = !mono && darkInvert ? "brand-invert-on-dark" : "";
+  const baseClass = `${mono ? "logo-mono " : ""}${invertClass} object-contain select-none shrink-0 ${className}`.trim();
 
   return (
     <img
-      src={`https://cdn.simpleicons.org/${slug}`}
+      src={src}
       alt={name}
-      loading="lazy"
+      loading="eager"
       decoding="async"
       width={size}
       height={size}
@@ -3004,25 +4793,42 @@ function BrandIcon({
   );
 }
 
-type SkillItem = {
+type DomainToolItem = {
   label: string;
   sub?: string;
-  spanFull?: boolean;
   slug?: string;
   darkInvert?: boolean;
-  icon?: React.ComponentType<{ size?: number; className?: string }>;
+  tag?: string;
 };
 
-const SKILL_GROUPS: {
+type DomainProjectLink = {
+  name: string;
+  subtitle: string;
+  href: string;
+  external?: boolean;
+};
+
+type StackDomain = {
+  id: string;
+  number: string;
+  shortTitle: string;
   title: string;
+  description: string;
   Icon: React.ComponentType<{ size?: number; className?: string }>;
-  singleCol?: boolean;
-  items: SkillItem[];
-}[] = [
+  tools: DomainToolItem[];
+  projects: DomainProjectLink[];
+};
+
+const STACK_DOMAINS: StackDomain[] = [
   {
+    id: "cybersecurity-siem",
+    number: "01",
+    shortTitle: "Cybersecurity Tools & SIEM",
     title: "Cybersecurity Tools & SIEM",
+    description:
+      "Tools and platforms for security assessment, monitoring, packet analysis and incident response.",
     Icon: Shield,
-    items: [
+    tools: [
       { label: "Nmap", slug: "nmap" },
       { label: "Burp Suite", slug: "burpsuite" },
       { label: "Wireshark", slug: "wireshark" },
@@ -3030,67 +4836,207 @@ const SKILL_GROUPS: {
       { label: "Wazuh", slug: "wazuh" },
       { label: "Splunk", slug: "splunk" },
     ],
+    projects: [
+      {
+        name: "SOC-X",
+        subtitle: "Security Operations Dashboard",
+        href: "https://github.com/felixroyson/soc-command-center",
+        external: true,
+      },
+      {
+        name: "S.H.I.E.L.D",
+        subtitle: "Android DPC Security Framework",
+        href: "#work",
+      },
+      {
+        name: "TriosCyber SOC",
+        subtitle: "Wazuh & Splunk Telemetry Lab",
+        href: "#internship",
+      },
+    ],
   },
   {
+    id: "cybersecurity-monitoring",
+    number: "02",
+    shortTitle: "Cybersecurity & Monitoring",
     title: "Cybersecurity & Monitoring",
+    description:
+      "Core security operations practices across vulnerability assessment, log analysis and alert triage.",
     Icon: ShieldAlert,
-    items: [
-      { label: "Vulnerability Assessment", icon: ShieldAlert },
-      { label: "Web App Security", icon: ShieldCheck },
-      { label: "Log Analysis", icon: Terminal },
-      { label: "Alert Triage", icon: Activity },
-      { label: "Security Monitoring", icon: Eye },
-      { label: "Incident Investigation", icon: Search },
+    tools: [
+      { label: "Vulnerability Assessment", tag: "ASSESS" },
+      { label: "Web Application Security", tag: "APPSEC" },
+      { label: "Log Analysis", tag: "SIEM" },
+      { label: "Alert Triage", tag: "TRIAGE" },
+      { label: "Security Monitoring", tag: "WATCH" },
+      { label: "Incident Investigation", tag: "IR OPS" },
+    ],
+    projects: [
+      {
+        name: "SOC-X",
+        subtitle: "Brute-Force & Malware Triage",
+        href: "https://github.com/felixroyson/soc-command-center",
+        external: true,
+      },
+      {
+        name: "TriosCyber SOC",
+        subtitle: "SOC Intern Monitoring Workflow",
+        href: "#internship",
+      },
+      {
+        name: "F.A.S.A",
+        subtitle: "Automated File Security Scanning",
+        href: "https://github.com/felixroyson/trusty-file-protector",
+        external: true,
+      },
     ],
   },
   {
+    id: "networking",
+    number: "03",
+    shortTitle: "Networking",
     title: "Networking",
+    description:
+      "Protocol-level fundamentals for packet inspection, perimeter controls and traffic diagnostics.",
     Icon: Network,
-    items: [
-      { label: "TCP/IP", icon: Network },
-      { label: "DNS", icon: Globe },
-      { label: "Routing", icon: GitBranch },
-      { label: "HTTP / HTTPS", icon: Lock },
+    tools: [
+      { label: "TCP/IP", tag: "L3 / L4" },
+      { label: "DNS", tag: "RESOLVE" },
+      { label: "Routing", tag: "PATH" },
+      { label: "HTTP / HTTPS", tag: "TLS / WEB" },
+    ],
+    projects: [
+      {
+        name: "SOC-X",
+        subtitle: "IP Blocking & Telemetry Stream",
+        href: "https://github.com/felixroyson/soc-command-center",
+        external: true,
+      },
+      {
+        name: "S.H.I.E.L.D",
+        subtitle: "USB & Handover Isolation Policy",
+        href: "#work",
+      },
+      {
+        name: "F.A.S.A",
+        subtitle: "JWT-Authenticated API Transport",
+        href: "https://github.com/felixroyson/trusty-file-protector",
+        external: true,
+      },
     ],
   },
   {
+    id: "os-vcs",
+    number: "04",
+    shortTitle: "OS & Version Control",
     title: "OS & Version Control",
+    description:
+      "Cross-platform system environments and Git workflows supporting reproducible security engineering.",
     Icon: Server,
-    items: [
+    tools: [
       { label: "Linux", slug: "linux" },
       { label: "Windows", slug: "windows11" },
       { label: "Git", slug: "git" },
       { label: "GitHub", slug: "github", darkInvert: true },
     ],
-  },
-  {
-    title: "Programming & Web Dev",
-    Icon: Code2,
-    items: [
-      { label: "Python (Basic Scripting)", slug: "python", spanFull: true },
-      { label: "React.js", slug: "react" },
-      { label: "TypeScript", slug: "typescript" },
-      { label: "Node.js", slug: "nodedotjs" },
-      { label: "Express.js", slug: "express" },
+    projects: [
+      {
+        name: "S.H.I.E.L.D",
+        subtitle: "Android DPC & Audit Framework",
+        href: "#work",
+      },
+      {
+        name: "F.A.S.A",
+        subtitle: "Cross-Folder Storage Automation",
+        href: "https://github.com/felixroyson/trusty-file-protector",
+        external: true,
+      },
+      {
+        name: "GitHub Repositories",
+        subtitle: "All Open-Source Builds",
+        href: CONTACT.github,
+        external: true,
+      },
     ],
   },
   {
+    id: "programming-web",
+    number: "05",
+    shortTitle: "Programming & Web Dev",
+    title: "Programming & Web Development",
+    description:
+      "Scripting and modern TypeScript full-stack development for intelligent security applications.",
+    Icon: Code2,
+    tools: [
+      { label: "Python", sub: "Basic Scripting", slug: "python" },
+      { label: "React.js", slug: "react" },
+      { label: "TypeScript", slug: "typescript" },
+      { label: "Node.js", slug: "nodedotjs" },
+      { label: "Express.js", slug: "express", darkInvert: true },
+    ],
+    projects: [
+      {
+        name: "LandGuard AI",
+        subtitle: "LightGBM, XGBoost & React GIS",
+        href: "#work",
+      },
+      {
+        name: "SOC-X",
+        subtitle: "React + TypeScript + Python SOC",
+        href: "https://github.com/felixroyson/soc-command-center",
+        external: true,
+      },
+      {
+        name: "F.A.S.A",
+        subtitle: "React, Node.js & Express Platform",
+        href: "https://github.com/felixroyson/trusty-file-protector",
+        external: true,
+      },
+    ],
+  },
+  {
+    id: "databases",
+    number: "06",
+    shortTitle: "Databases",
     title: "Databases",
+    description:
+      "Document, relational and embedded data stores for telemetry persistence, geospatial records and metadata.",
     Icon: Database,
-    singleCol: true,
-    items: [
+    tools: [
       { label: "MongoDB", sub: "NoSQL Document Store", slug: "mongodb" },
       { label: "Supabase", sub: "Postgres & Auth", slug: "supabase" },
       { label: "SQLite", sub: "Embedded Relational SQL", slug: "sqlite" },
     ],
+    projects: [
+      {
+        name: "F.A.S.A",
+        subtitle: "MongoDB File Scan Persistence",
+        href: "https://github.com/felixroyson/trusty-file-protector",
+        external: true,
+      },
+      {
+        name: "Modus Mapping",
+        subtitle: "Supabase Geospatial Pattern DB",
+        href: "#work",
+      },
+      {
+        name: "S.H.I.E.L.D",
+        subtitle: "Local Handover Audit Logging",
+        href: "#work",
+      },
+    ],
   },
 ];
 
-const STACK_ROW_1: Logo[] = [
+const STACK_MARQUEE_LOGOS: Logo[] = [
   { name: "Linux", slug: "linux" },
   { name: "Python", slug: "python" },
+  { name: "React.js", slug: "react" },
+  { name: "TypeScript", slug: "typescript" },
+  { name: "Node.js", slug: "nodedotjs" },
+  { name: "Express.js", slug: "express", darkInvert: true },
   { name: "Wazuh", slug: "wazuh" },
-  { name: "Splunk", slug: "splunk", darkInvert: true },
+  { name: "Splunk", slug: "splunk" },
   { name: "Wireshark", slug: "wireshark" },
   { name: "Nmap", slug: "nmap" },
   { name: "Burp Suite", slug: "burpsuite" },
@@ -3098,14 +5044,7 @@ const STACK_ROW_1: Logo[] = [
   { name: "Android Studio", slug: "androidstudio" },
   { name: "Git", slug: "git" },
   { name: "GitHub", slug: "github", darkInvert: true },
-];
-
-const STACK_ROW_2: Logo[] = [
   { name: "Windows", slug: "windows11" },
-  { name: "React", slug: "react" },
-  { name: "TypeScript", slug: "typescript" },
-  { name: "Node.js", slug: "nodedotjs" },
-  { name: "Express", slug: "express", darkInvert: true },
   { name: "MongoDB", slug: "mongodb" },
   { name: "Supabase", slug: "supabase" },
   { name: "SQLite", slug: "sqlite" },
@@ -3119,10 +5058,10 @@ type ActiveLogoCtx = {
 };
 const ActiveLogoContext = React.createContext<ActiveLogoCtx>({
   activeId: null,
-  setActiveId: () => { },
+  setActiveId: () => {},
 });
 
-function LogoItem({ logo }: { logo: Logo }) {
+function LogoItem({ logo, tipSide = "top" }: { logo: Logo; tipSide?: "top" | "bottom" }) {
   const tipId = React.useId();
   const { activeId, setActiveId } = React.useContext(ActiveLogoContext);
   const open = activeId === tipId;
@@ -3130,10 +5069,9 @@ function LogoItem({ logo }: { logo: Logo }) {
 
   const handlePointerDown = (e: React.PointerEvent) => {
     if (e.pointerType === "touch") {
-      // Long-press / tap toggle for touch
       longPressTimer.current = window.setTimeout(() => {
         setActiveId(open ? null : tipId);
-      }, 180);
+      }, 150);
     }
   };
   const clearLongPress = () => {
@@ -3144,19 +5082,20 @@ function LogoItem({ logo }: { logo: Logo }) {
   };
 
   return (
-    <div className="group/logo relative flex shrink-0 flex-col items-center justify-center px-8 py-4 sm:px-12 md:px-16">
-      {/* Accent glow on hover */}
+    <div className="group/logo relative flex shrink-0 flex-col items-center justify-center px-6 py-3 sm:px-9">
       <span
         aria-hidden
-        className={`pointer-events-none absolute inset-x-4 top-2 h-14 rounded-full blur-2xl transition-opacity duration-500 ${open ? "opacity-70" : "opacity-0"
-          }`}
-        style={{ background: "color-mix(in oklab, var(--accent) 50%, transparent)" }}
+        className={`pointer-events-none absolute inset-x-3 top-1/2 h-9 -translate-y-1/2 rounded-full blur-xl transition-opacity duration-300 ${
+          open ? "opacity-55" : "opacity-0"
+        }`}
+        style={{ background: "color-mix(in oklab, var(--accent) 45%, transparent)" }}
       />
       <button
         type="button"
         aria-label={logo.name}
-        aria-describedby={tipId}
+        aria-describedby={open ? tipId : undefined}
         aria-expanded={open}
+        title={logo.name}
         onMouseEnter={() => setActiveId(tipId)}
         onMouseLeave={() => setActiveId(null)}
         onFocus={() => setActiveId(tipId)}
@@ -3165,51 +5104,44 @@ function LogoItem({ logo }: { logo: Logo }) {
         onPointerUp={clearLongPress}
         onPointerCancel={clearLongPress}
         onPointerLeave={clearLongPress}
-        className="relative rounded-full outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+        className="relative grid h-9 min-w-[36px] place-items-center rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background"
       >
         <BrandIcon
           slug={logo.slug}
           name={logo.name}
           darkInvert={logo.darkInvert}
-          size={48}
-          className="relative h-8 w-8 sm:h-10 sm:w-10 md:h-12 md:w-12"
+          mono={false}
+          size={36}
+          className={`opacity-85 transition-all duration-200 hover:opacity-100 hover:scale-110 ${
+            logo.slug === "splunk"
+              ? "h-12 w-12 scale-125"
+              : logo.slug === "nmap"
+                ? "h-7 w-auto max-w-[60px]"
+                : "h-7 w-7 sm:h-8 sm:w-8"
+          }`}
         />
       </button>
 
-      {/* Brand-name pill below — spring slide/fade, single active at a time */}
       <AnimatePresence>
         {open && (
           <motion.span
             id={tipId}
             role="tooltip"
             key="tip"
-            initial={{ opacity: 0, y: -6, scale: 0.9 }}
-            animate={{
-              opacity: 1,
-              y: 0,
-              scale: 1,
-              transition: {
-                type: "spring",
-                stiffness: 500,
-                damping: 28,
-                mass: 0.6,
-                delay: 0.04,
-              },
-            }}
-            exit={{
-              opacity: 0,
-              y: -4,
-              scale: 0.92,
-              transition: { duration: 0.15, ease: "easeOut" },
-            }}
-            className="pointer-events-none absolute left-1/2 top-full z-20 mt-2 -translate-x-1/2"
+            initial={{ opacity: 0, y: tipSide === "bottom" ? -6 : 6, scale: 0.92 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: tipSide === "bottom" ? -4 : 4, scale: 0.94 }}
+            transition={{ duration: 0.16, ease: "easeOut" }}
+            className={`pointer-events-none absolute left-1/2 z-30 -translate-x-1/2 ${
+              tipSide === "bottom" ? "top-full mt-2.5" : "bottom-full mb-2.5"
+            }`}
           >
             <span
-              className="relative block whitespace-nowrap rounded-full border border-accent/50 bg-background/90 px-3 py-1.5 font-mono text-[11px] tracking-wide backdrop-blur-xl"
+              className="relative block whitespace-nowrap rounded-full border border-accent/55 bg-background/95 px-3 py-1 font-mono text-[11px] font-medium tracking-wide backdrop-blur-xl"
               style={{
                 color: "var(--accent)",
                 boxShadow:
-                  "0 0 0 1px color-mix(in oklab, var(--accent) 35%, transparent), 0 12px 40px -12px color-mix(in oklab, var(--accent) 70%, transparent), inset 0 0 20px -8px color-mix(in oklab, var(--accent) 40%, transparent)",
+                  "0 0 0 1px color-mix(in oklab, var(--accent) 30%, transparent), 0 10px 28px -10px color-mix(in oklab, var(--accent) 70%, transparent)",
               }}
             >
               {logo.name}
@@ -3232,38 +5164,40 @@ function MarqueeRow({
   paused: boolean;
   reducedMotion: boolean;
 }) {
+  const tipSide = reverse ? "bottom" : "top";
   if (reducedMotion) {
     return (
-      <div className="flex flex-wrap items-center justify-center gap-2">
+      <div className="flex flex-wrap items-center justify-center gap-1 py-1">
         {logos.map((l) => (
-          <LogoItem key={l.slug} logo={l} />
+          <LogoItem key={l.slug} logo={l} tipSide={tipSide} />
         ))}
       </div>
     );
   }
   const track = [...logos, ...logos];
   return (
-    <div className="group/row relative overflow-visible [mask-image:linear-gradient(to_right,transparent,black_10%,black_90%,transparent)]">
+    <div className="marquee-wrap relative overflow-x-clip overflow-y-visible">
       <div
-        className={`flex w-max ${reverse ? "animate-marquee-reverse-slow" : "animate-marquee-slow"
-          } group-hover/row:[animation-play-state:paused] group-focus-within/row:[animation-play-state:paused]`}
+        className={`marquee-track flex w-max items-center ${
+          reverse ? "animate-marquee-reverse-slow" : "animate-marquee-slow"
+        }`}
         style={{ animationPlayState: paused ? "paused" : "running" }}
       >
         {track.map((l, i) => (
-          <LogoItem key={`${l.slug}-${i}`} logo={l} />
+          <LogoItem key={`${l.slug}-${i}`} logo={l} tipSide={tipSide} />
         ))}
       </div>
     </div>
   );
 }
 
-
 function TechStack() {
+  const [activeIndex, setActiveIndex] = useState(0);
   const [tabHidden, setTabHidden] = useState(false);
-  const [offscreen, setOffscreen] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
   const [activeId, setActiveId] = useState<string | null>(null);
   const sectionRef = useRef<HTMLDivElement | null>(null);
+  const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
   useEffect(() => {
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -3281,18 +5215,6 @@ function TechStack() {
   }, []);
 
   useEffect(() => {
-    const el = sectionRef.current;
-    if (!el || typeof IntersectionObserver === "undefined") return;
-    const io = new IntersectionObserver(
-      ([entry]) => setOffscreen(!entry.isIntersecting),
-      { threshold: 0.05 }
-    );
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
-
-  // Dismiss active tooltip on outside tap (mobile)
-  useEffect(() => {
     if (!activeId) return;
     const onDocPointer = (e: PointerEvent) => {
       const el = sectionRef.current;
@@ -3302,254 +5224,495 @@ function TechStack() {
     return () => document.removeEventListener("pointerdown", onDocPointer);
   }, [activeId]);
 
-  const paused = tabHidden || offscreen || activeId !== null;
+  const selectDomain = (idx: number) => {
+    const next = (idx + STACK_DOMAINS.length) % STACK_DOMAINS.length;
+    setActiveIndex(next);
+    const btn = tabRefs.current[next];
+    if (btn && window.innerWidth < 1024) {
+      btn.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "nearest", inline: "center" });
+    }
+  };
+
+  const activeDomain = STACK_DOMAINS[activeIndex];
+  const paused = tabHidden;
+  const totalToolsCount = STACK_DOMAINS.reduce((acc, d) => acc + d.tools.length, 0);
 
   return (
     <ActiveLogoContext.Provider value={{ activeId, setActiveId }}>
-      <section
+      <Scroll3DSection
         id="skills"
-        className="relative scroll-mt-20 px-6 py-20 md:px-10 md:py-24 2xl:pl-24 2xl:pr-12"
-        aria-labelledby="stack-title"
+        ariaLabelledby="stack-title"
+        className="!py-14 md:!py-16"
+        backdrop={<div aria-hidden className="pointer-events-none absolute inset-0 grid-bg opacity-30" />}
       >
-        <div aria-hidden className="pointer-events-none absolute inset-0 grid-bg opacity-30" />
-
-        <div ref={sectionRef} className="relative mx-auto max-w-[1600px]">
+        <div ref={sectionRef} className="relative">
           <SectionLabel number="03" title="Technical Skills" />
 
-          {/* Categorized Technical Skills — Paired Symmetric Bento Matrix */}
-          <div className="mb-16 grid grid-cols-1 gap-6 lg:grid-cols-2">
-            {SKILL_GROUPS.map((group, idx) => (
-              <div
-                key={group.title}
-                className="flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-card/70 backdrop-blur-sm transition-all duration-300 hover:border-accent/60 shadow-lg"
+          {/* Header + Summary Metric Cards */}
+          <div className="mb-6 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+            <div className="max-w-2xl">
+              <div className="mb-1.5 flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.22em] text-accent">
+                <span>// &lt;/&gt;</span>
+                <span>Technical Stack</span>
+              </div>
+              <h2
+                id="stack-title"
+                className="font-display text-3xl font-bold tracking-tight text-foreground sm:text-4xl md:text-5xl"
               >
-                <div className="flex items-center justify-between border-b border-border/70 bg-background/50 px-5 py-3.5">
-                  <div className="flex items-center gap-3">
-                    <span className="grid h-7 w-7 place-items-center rounded-lg border border-accent/30 bg-accent/10 text-accent">
-                      <group.Icon size={14} />
-                    </span>
-                    <span className="font-mono text-xs font-semibold uppercase tracking-wider text-foreground">
-                      {group.title}
-                    </span>
-                  </div>
-                  <span className="rounded-md border border-border bg-background/80 px-2 py-0.5 font-mono text-[10px] text-muted-foreground">
-                    0{idx + 1} · {group.items.length}
-                  </span>
-                </div>
+                Stack &amp; <span className="italic font-light text-accent">Tools</span>
+              </h2>
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                Technologies, frameworks, security tools and platforms I use to build, test and secure systems.
+              </p>
+              <div aria-hidden className="mt-3 h-[2px] w-14 rounded-full bg-accent/80" />
+            </div>
 
-                <div
-                  className={`grid gap-2.5 p-5 ${
-                    group.singleCol ? "grid-cols-1" : "grid-cols-1 sm:grid-cols-2"
-                  }`}
-                >
-                  {group.items.map((item) => {
-                    const ItemIcon = item.icon;
-                    return (
-                      <div
-                        key={item.label}
-                        className={`flex items-center justify-between gap-3 rounded-xl border border-border/70 bg-background/60 px-3.5 py-2.5 transition-all hover:border-accent/50 hover:bg-accent/5 ${
-                          item.spanFull ? "sm:col-span-2" : ""
-                        }`}
-                      >
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          {item.slug ? (
-                            <BrandIcon
-                              slug={item.slug}
-                              name={item.label}
-                              darkInvert={item.darkInvert}
-                              size={16}
-                              mono={false}
-                              className={`h-4 w-4 ${item.darkInvert ? "dark:invert" : ""}`}
-                            />
-                          ) : ItemIcon ? (
-                            <ItemIcon size={15} className="text-accent shrink-0" />
-                          ) : null}
-                          <span className="truncate font-mono text-xs text-foreground">
-                            {item.label}
-                          </span>
-                        </div>
-                        {item.sub && (
-                          <span className="shrink-0 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
-                            {item.sub}
-                          </span>
-                        )}
-                      </div>
-                    );
-                  })}
+            <div className="grid grid-cols-3 gap-2.5 sm:gap-3 lg:shrink-0">
+              <div className="flex items-center gap-2.5 rounded-xl border border-border/80 bg-[#0b0d11]/90 px-3 py-2.5 sm:px-4">
+                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-accent/30 bg-accent/10 text-accent">
+                  <Layers size={15} />
+                </span>
+                <div className="min-w-0">
+                  <div className="font-mono text-sm font-bold text-foreground sm:text-base">
+                    0{STACK_DOMAINS.length}
+                  </div>
+                  <div className="truncate font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+                    Domains
+                  </div>
                 </div>
               </div>
-            ))}
+
+              <div className="flex items-center gap-2.5 rounded-xl border border-border/80 bg-[#0b0d11]/90 px-3 py-2.5 sm:px-4">
+                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-accent/30 bg-accent/10 text-accent">
+                  <Cpu size={15} />
+                </span>
+                <div className="min-w-0">
+                  <div className="font-mono text-sm font-bold text-foreground sm:text-base">
+                    {totalToolsCount}+
+                  </div>
+                  <div className="truncate font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+                    Skills
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2.5 rounded-xl border border-border/80 bg-[#0b0d11]/90 px-3 py-2.5 sm:px-4">
+                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-accent/30 bg-accent/10 text-accent">
+                  <Code2 size={15} />
+                </span>
+                <div className="min-w-0">
+                  <div className="font-mono text-sm font-bold text-foreground sm:text-base">
+                    0{PROJECTS.length}
+                  </div>
+                  <div className="truncate font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+                    Projects
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
 
-          <div className="mb-12 flex flex-col items-center text-center">
-            <h2
-              id="stack-title"
-              className="font-display text-4xl font-bold tracking-tight md:text-6xl"
+          {/* Interactive Angled Domain Navigation Strip */}
+          <div className="mb-5 flex items-center gap-2 sm:gap-3">
+            <button
+              type="button"
+              onClick={() => selectDomain(activeIndex - 1)}
+              aria-label="Previous skill domain"
+              className="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-border/80 bg-[#0a0c10] text-muted-foreground transition-colors hover:border-accent/60 hover:bg-accent/10 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
-              Stack &amp; <span className="text-accent italic font-light">Tools</span>
-            </h2>
-            <p className="mt-4 max-w-xl text-sm text-muted-foreground md:text-base">
-              Technologies, frameworks, security tools and platforms I use to
-              build secure systems.
-            </p>
-            {reducedMotion && (
-              <p className="mt-4 font-mono text-[10px] uppercase tracking-[0.25em] text-muted-foreground">
-                Reduced motion — static layout
-              </p>
-            )}
+              <ChevronLeft size={16} />
+            </button>
+
+            <div
+              role="tablist"
+              aria-label="Technical stack domains"
+              className="no-scrollbar flex flex-1 items-stretch gap-3 overflow-x-auto px-2 py-2 lg:grid lg:grid-cols-6 lg:overflow-visible"
+            >
+              {STACK_DOMAINS.map((domain, idx) => {
+                const isSelected = idx === activeIndex;
+                const TabIcon = domain.Icon;
+                return (
+                  <button
+                    key={domain.id}
+                    ref={(el) => {
+                      tabRefs.current[idx] = el;
+                    }}
+                    role="tab"
+                    type="button"
+                    aria-selected={isSelected}
+                    aria-controls={`panel-${domain.id}`}
+                    id={`tab-${domain.id}`}
+                    onClick={() => selectDomain(idx)}
+                    className={`group relative min-w-[155px] shrink-0 rounded-xl border px-4 py-3.5 text-left transition-all duration-300 lg:min-w-0 -skew-x-12 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                      isSelected
+                        ? "scale-[1.03] border-accent bg-gradient-to-b from-accent/20 via-accent/10 to-[#0a0c10] shadow-[0_0_24px_-8px_color-mix(in_oklab,var(--accent)_65%,transparent)]"
+                        : "border-border/75 bg-[#0b0d11]/85 hover:-translate-y-0.5 hover:border-accent/45 hover:bg-[#101319]"
+                    }`}
+                  >
+                    <div className="flex flex-col items-center justify-center gap-2 text-center skew-x-12">
+                      <span
+                        className={`grid h-8 w-8 place-items-center rounded-lg border transition-colors ${
+                          isSelected
+                            ? "border-accent/50 bg-accent/15 text-accent"
+                            : "border-border/70 bg-background/70 text-muted-foreground group-hover:border-accent/35 group-hover:text-accent"
+                        }`}
+                      >
+                        <TabIcon size={16} />
+                      </span>
+                      <span
+                        className={`line-clamp-2 font-sans text-xs font-medium leading-tight transition-colors ${
+                          isSelected
+                            ? "text-foreground font-semibold"
+                            : "text-muted-foreground group-hover:text-foreground"
+                        }`}
+                      >
+                        {domain.shortTitle}
+                      </span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => selectDomain(activeIndex + 1)}
+              aria-label="Next skill domain"
+              className="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-border/80 bg-[#0a0c10] text-muted-foreground transition-colors hover:border-accent/60 hover:bg-accent/10 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            >
+              <ChevronRight size={16} />
+            </button>
           </div>
 
-          <div className="space-y-10">
-            <MarqueeRow logos={STACK_ROW_1} paused={paused} reducedMotion={reducedMotion} />
-            <MarqueeRow logos={STACK_ROW_2} reverse paused={paused} reducedMotion={reducedMotion} />
+          {/* Selected Domain Panel */}
+          <div
+            className="relative overflow-hidden rounded-2xl border border-accent/35 bg-[#080a0d] shadow-[0_24px_60px_-24px_rgba(0,0,0,0.85)]"
+            style={{
+              boxShadow:
+                "0 0 0 1px color-mix(in oklab, var(--accent) 18%, transparent), 0 24px 60px -24px rgba(0, 0, 0, 0.9)",
+            }}
+          >
+            {/* Top and bottom subtle orange highlight lines */}
+            <div
+              aria-hidden
+              className="pointer-events-none absolute inset-x-12 top-0 h-[1px] bg-gradient-to-r from-transparent via-accent/70 to-transparent"
+            />
+            <div
+              aria-hidden
+              className="pointer-events-none absolute inset-x-16 bottom-0 h-[1px] bg-gradient-to-r from-transparent via-accent/60 to-transparent"
+            />
+
+            <div className="grid grid-cols-1 lg:grid-cols-12">
+              {/* Left Atmospheric Visual Column (secondary framing element) */}
+              <div className="relative hidden overflow-hidden border-r border-border/50 bg-[#050507] lg:col-span-3 lg:block">
+                <img
+                  src={stackBackdrop}
+                  alt=""
+                  aria-hidden
+                  loading="lazy"
+                  className="h-full w-full object-cover object-center opacity-80"
+                />
+                <div
+                  aria-hidden
+                  className="absolute inset-0 bg-gradient-to-r from-transparent via-[#080a0d]/35 to-[#080a0d]"
+                />
+                <div
+                  aria-hidden
+                  className="absolute inset-0 bg-gradient-to-t from-[#080a0d] via-transparent to-[#080a0d]/45"
+                />
+                <div className="absolute bottom-5 left-5 right-5 flex items-center justify-between font-mono text-[10px] uppercase tracking-widest text-muted-foreground/80">
+                  <span>MODULE // {activeDomain.number}</span>
+                  <span className="inline-flex items-center gap-1.5 text-accent">
+                    <span className="h-1.5 w-1.5 rounded-full bg-accent" />
+                    ACTIVE
+                  </span>
+                </div>
+              </div>
+
+              {/* Main Domain Details, Tools & Project Cross-Links */}
+              <div className="p-5 sm:p-6 lg:col-span-9">
+                <AnimatePresence mode="wait" initial={false}>
+                  <motion.div
+                    key={activeDomain.id}
+                    id={`panel-${activeDomain.id}`}
+                    role="tabpanel"
+                    aria-labelledby={`tab-${activeDomain.id}`}
+                    initial={reducedMotion ? { opacity: 1 } : { opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={reducedMotion ? { opacity: 1 } : { opacity: 0, y: -6 }}
+                    transition={{ duration: reducedMotion ? 0 : 0.2, ease: "easeOut" }}
+                  >
+                    <div className="mb-4 flex flex-wrap items-start justify-between gap-3 border-b border-border/60 pb-3.5">
+                      <div>
+                        <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.22em] text-accent">
+                          DOMAIN {activeDomain.number}
+                        </span>
+                        <h3 className="mt-0.5 font-display text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+                          {activeDomain.title}
+                        </h3>
+                        <p className="mt-1 max-w-2xl text-xs leading-relaxed text-muted-foreground sm:text-sm">
+                          {activeDomain.description}
+                        </p>
+                      </div>
+
+                      <div aria-hidden className="hidden items-center gap-1 pt-1 sm:flex">
+                        {[...Array(6)].map((_, i) => (
+                          <span
+                            key={i}
+                            className={`h-3 w-1.5 -skew-x-12 rounded-[1px] ${
+                              i <= activeIndex ? "bg-accent/85" : "bg-accent/25"
+                            }`}
+                          />
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+                      {/* Left: Tools & Technologies */}
+                      <div className="lg:col-span-7">
+                        <div className="mb-2.5 flex items-center gap-2 font-sans text-xs font-semibold uppercase tracking-wider text-foreground/90 sm:text-sm sm:normal-case sm:tracking-normal">
+                          <Layers size={14} className="text-accent" />
+                          <span>Tools &amp; Technologies</span>
+                        </div>
+
+                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                          {activeDomain.tools.map((tool) => (
+                            <div
+                              key={tool.label}
+                              className="group/tool flex items-center justify-between gap-2 rounded-xl border border-border/75 bg-[#0d1016]/90 px-3 py-2.5 transition-all duration-200 hover:-translate-y-0.5 hover:border-accent/50 hover:bg-[#12161f]"
+                            >
+                              <div className="flex min-w-0 items-center gap-2.5">
+                                {tool.slug ? (
+                                  <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg border border-border/60 bg-background/70 p-1">
+                                    <BrandIcon
+                                      slug={tool.slug}
+                                      name={tool.label}
+                                      darkInvert={tool.darkInvert}
+                                      size={20}
+                                      mono={false}
+                                      className={
+                                        tool.slug === "nmap" || tool.slug === "splunk"
+                                          ? "h-5 w-auto max-w-[26px] scale-115"
+                                          : "h-4.5 w-4.5"
+                                      }
+                                    />
+                                  </span>
+                                ) : (
+                                  <span className="inline-flex h-6 shrink-0 items-center rounded-md border border-accent/30 bg-accent/10 px-2 font-mono text-[10px] font-semibold tracking-wider text-accent">
+                                    {tool.tag ?? "CORE"}
+                                  </span>
+                                )}
+                                <div className="min-w-0">
+                                  <div className="truncate font-sans text-xs font-medium text-foreground sm:text-[13px]">
+                                    {tool.label}
+                                  </div>
+                                  {tool.sub && (
+                                    <div className="truncate font-mono text-[10px] text-muted-foreground">
+                                      {tool.sub}
+                                    </div>
+                                  )}
+                                </div>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* Right: Used in Projects */}
+                      <div className="lg:col-span-5">
+                        <div className="mb-2.5 flex items-center gap-2 font-sans text-xs font-semibold uppercase tracking-wider text-foreground/90 sm:text-sm sm:normal-case sm:tracking-normal">
+                          <Folder size={14} className="text-accent" />
+                          <span>Used in Projects</span>
+                        </div>
+
+                        <div className="space-y-2">
+                          {activeDomain.projects.map((proj) => (
+                            <a
+                              key={`${activeDomain.id}-${proj.name}`}
+                              href={proj.href}
+                              target={proj.external ? "_blank" : undefined}
+                              rel={proj.external ? "noopener noreferrer" : undefined}
+                              className="group/proj flex items-center justify-between gap-2.5 rounded-xl border border-border/75 bg-[#0d1016]/90 px-3.5 py-2.5 transition-all duration-200 hover:-translate-y-0.5 hover:border-accent/55 hover:bg-[#12161f] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                            >
+                              <div className="flex min-w-0 items-center gap-2.5">
+                                <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg border border-accent/25 bg-accent/10 text-accent transition-colors group-hover/proj:border-accent/50 group-hover/proj:bg-accent/15">
+                                  <Folder size={13} />
+                                </span>
+                                <div className="min-w-0">
+                                  <div className="truncate font-sans text-xs font-semibold text-foreground sm:text-[13px]">
+                                    {proj.name}
+                                  </div>
+                                  <div className="truncate font-mono text-[10px] text-muted-foreground">
+                                    {proj.subtitle}
+                                  </div>
+                                </div>
+                              </div>
+                              <ArrowUpRight
+                                size={14}
+                                className="shrink-0 text-muted-foreground transition-transform duration-200 group-hover/proj:-translate-y-0.5 group-hover/proj:translate-x-0.5 group-hover/proj:text-accent"
+                              />
+                            </a>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  </motion.div>
+                </AnimatePresence>
+              </div>
+            </div>
           </div>
+
+          {/* Single-Line Infinite Technology Marquee */}
+          <div
+            onMouseLeave={() => setActiveId(null)}
+            className="relative mt-5 flex items-center gap-3 rounded-full border border-border/80 bg-[#080a0d]/95 px-4 py-1.5 sm:px-6"
+          >
+            <span
+              aria-hidden
+              className="hidden select-none font-mono text-sm tracking-widest text-accent/80 sm:inline"
+            >
+              &laquo;
+            </span>
+            <div className="min-w-0 flex-1 overflow-x-clip overflow-y-visible">
+              <MarqueeRow
+                logos={STACK_MARQUEE_LOGOS}
+                paused={paused}
+                reducedMotion={reducedMotion}
+              />
+            </div>
+            <span
+              aria-hidden
+              className="hidden select-none font-mono text-sm tracking-widest text-accent/80 sm:inline"
+            >
+              &raquo;
+            </span>
+          </div>
+
+          {reducedMotion && (
+            <p className="mt-3 text-center font-mono text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
+              Reduced motion enabled — static technology strip
+            </p>
+          )}
         </div>
-      </section>
+      </Scroll3DSection>
     </ActiveLogoContext.Provider>
   );
 }
 
 
-/* -------------------- CYBER PENTEST MOUSE TRAIL -------------------- */
-
-type TrailParticle = {
-  id: number;
-  x: number;
-  y: number;
-  size: number;
-  type: "dot" | "plus" | "ring";
-  angle: number;
-};
-
-type ClickRipple = {
-  id: number;
-  x: number;
-  y: number;
-};
-
-function CyberMouseTrail() {
-  const [particles, setParticles] = useState<TrailParticle[]>([]);
-  const [ripples, setRipples] = useState<ClickRipple[]>([]);
-  const lastTime = useRef(0);
-
-  useEffect(() => {
-    const handleMouseMove = (e: MouseEvent) => {
-      const now = Date.now();
-      if (now - lastTime.current < 35) return;
-      lastTime.current = now;
-
-      const types: ("dot" | "plus" | "ring")[] = ["dot", "dot", "plus", "ring"];
-      const type = types[Math.floor(Math.random() * types.length)];
-      const size = Math.random() * 8 + 4;
-      const angle = Math.random() * 360;
-
-      const newParticle: TrailParticle = {
-        id: now + Math.random(),
-        x: e.clientX,
-        y: e.clientY,
-        size,
-        type,
-        angle,
-      };
-
-      setParticles((prev) => [...prev.slice(-15), newParticle]);
-    };
-
-    const handleClick = (e: MouseEvent) => {
-      const newRipple: ClickRipple = {
-        id: Date.now() + Math.random(),
-        x: e.clientX,
-        y: e.clientY,
-      };
-      setRipples((prev) => [...prev.slice(-4), newRipple]);
-    };
-
-    window.addEventListener("mousemove", handleMouseMove, { passive: true });
-    window.addEventListener("click", handleClick, { passive: true });
-    return () => {
-      window.removeEventListener("mousemove", handleMouseMove);
-      window.removeEventListener("click", handleClick);
-    };
-  }, []);
-
-  useEffect(() => {
-    if (particles.length === 0) return;
-    const timer = setTimeout(() => {
-      setParticles((prev) => prev.slice(1));
-    }, 450);
-    return () => clearTimeout(timer);
-  }, [particles]);
-
-  useEffect(() => {
-    if (ripples.length === 0) return;
-    const timer = setTimeout(() => {
-      setRipples((prev) => prev.slice(1));
-    }, 600);
-    return () => clearTimeout(timer);
-  }, [ripples]);
-
-  return (
-    <div className="pointer-events-none fixed inset-0 z-[9998] overflow-hidden hidden md:block">
-      {/* Click Cyber Target Lock-on Ripples */}
-      {ripples.map((r) => (
-        <motion.div
-          key={r.id}
-          initial={{ scale: 0.2, opacity: 0.9 }}
-          animate={{ scale: 2.2, opacity: 0 }}
-          transition={{ duration: 0.6, ease: "easeOut" }}
-          className="absolute h-12 w-12 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-dashed"
-          style={{
-            left: r.x,
-            top: r.y,
-            borderColor: "var(--accent)",
-            boxShadow: "0 0 15px var(--accent)",
-          }}
-        />
-      ))}
-
-      {/* Cyber Particle Sparks */}
-      {particles.map((p) => (
-        <motion.div
-          key={p.id}
-          initial={{ scale: 1, opacity: 0.85, rotate: p.angle }}
-          animate={{ scale: 0, opacity: 0, y: -14, rotate: p.angle + 45 }}
-          transition={{ duration: 0.45, ease: "easeOut" }}
-          className="absolute -translate-x-1/2 -translate-y-1/2 flex items-center justify-center font-mono font-bold text-[10px]"
-          style={{
-            left: p.x,
-            top: p.y,
-            color: "var(--accent)",
-          }}
-        >
-          {p.type === "plus" ? (
-            <span>+</span>
-          ) : p.type === "ring" ? (
-            <span
-              className="h-2 w-2 rounded-full border"
-              style={{ borderColor: "var(--accent)", boxShadow: "0 0 6px var(--accent)" }}
-            />
-          ) : (
-            <span
-              className="h-1.5 w-1.5 rounded-full"
-              style={{ background: "var(--accent)", boxShadow: "0 0 8px var(--accent)" }}
-            />
-          )}
-        </motion.div>
-      ))}
-    </div>
-  );
-}
-
 /* -------------------- PAGE -------------------- */
 
 function HomePage() {
+  useEffect(() => {
+    const els = Array.from(document.querySelectorAll<HTMLElement>("[data-reveal]"));
+    if (!els.length) return;
+
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    if (mq.matches) {
+      els.forEach((el) => el.classList.add("is-inview"));
+      return;
+    }
+
+    document.documentElement.classList.add("anim-ready");
+    const vh = window.innerHeight || 900;
+    els.forEach((el) => {
+      if (el.getBoundingClientRect().top < vh * 0.95) {
+        el.classList.add("is-inview");
+      }
+    });
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-inview");
+            io.unobserve(entry.target);
+          }
+        });
+      },
+      { rootMargin: "0px 0px -20px 0px", threshold: 0.04 },
+    );
+
+    els.forEach((el) => io.observe(el));
+
+    let fallbackTimer: number | undefined;
+    const onScrollFallback = () => {
+      window.clearTimeout(fallbackTimer);
+      fallbackTimer = window.setTimeout(() => {
+        const currH = window.innerHeight || 900;
+        els.forEach((el) => {
+          if (!el.classList.contains("is-inview") && el.getBoundingClientRect().top < currH * 0.98) {
+            el.classList.add("is-inview");
+            io.unobserve(el);
+          }
+        });
+      }, 140);
+    };
+    const onAnchorClick = (e: MouseEvent) => {
+      const anchor = (e.target as HTMLElement | null)?.closest('a[href^="#"]') as HTMLAnchorElement | null;
+      if (!anchor) return;
+      const hash = anchor.getAttribute("href");
+      if (!hash || hash.length <= 1) return;
+      const target = document.getElementById(hash.slice(1));
+      if (!target) return;
+      e.preventDefault();
+      target.scrollIntoView({ behavior: "smooth", block: "start" });
+      history.replaceState(null, "", hash);
+    };
+    document.addEventListener("click", onAnchorClick);
+    window.addEventListener("scroll", onScrollFallback, { passive: true });
+    window.addEventListener("hashchange", onScrollFallback);
+    window.addEventListener("resize", onScrollFallback, { passive: true });
+
+    return () => {
+      io.disconnect();
+      window.clearTimeout(fallbackTimer);
+      document.removeEventListener("click", onAnchorClick);
+      window.removeEventListener("scroll", onScrollFallback);
+      window.removeEventListener("hashchange", onScrollFallback);
+      window.removeEventListener("resize", onScrollFallback);
+      document.documentElement.classList.remove("anim-ready");
+    };
+  }, []);
+
   return (
-    <main className="relative overflow-x-hidden">
+    <main className="relative overflow-x-clip">
       <ScrollProgress />
       <Header />
       <SocialRail />
       <CursorGlow />
-      <CyberMouseTrail />
+      <div className="pointer-events-none fixed inset-0 z-[9995] hidden md:block">
+        <GlowCursor
+          color="#39e75f"
+          secondaryColor="#059669"
+          intensity={0.9}
+          trailWidth={2.5}
+          linger={0.92}
+          glow={0.9}
+          hotspot={0.55}
+          followSpeed={0.88}
+          clickBurst={false}
+          quality="low"
+          maxDevicePixelRatio={1}
+          theme="dark"
+        />
+      </div>
+      <TargetCursor
+        targetSelector="a, button, [role='button'], [data-cursor='pointer'], summary, select"
+        cursorColor="#39e75f"
+        cursorColorOnTarget="#7dff9b"
+        blendMode="normal"
+        spinDuration={2.8}
+        hoverDuration={0.14}
+        size={30}
+        cornerSize={9}
+        thickness={2}
+        padding={6}
+        dotSize={4}
+        clickEffect={false}
+        showLabel={false}
+        hideDefaultCursor
+      />
       <Hero />
       <About />
       <Education />

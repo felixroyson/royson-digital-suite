@@ -24,11 +24,11 @@ export const ACCENTS: { key: Accent; hex: string }[] = [
 ];
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [accent, setAccentState] = useState<Accent>("orange");
+  const [accent, setAccentState] = useState<Accent>("green");
   const [mode, setModeState] = useState<Mode>("dark");
 
   useEffect(() => {
-    const a = (localStorage.getItem("fr-accent") as Accent) || "orange";
+    const a = (localStorage.getItem("fr-accent-pkmn") as Accent) || "green";
     const m = (localStorage.getItem("fr-mode") as Mode) || "dark";
     setAccentState(a);
     setModeState(m);
@@ -37,7 +37,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const root = document.documentElement;
     root.setAttribute("data-accent", accent);
-    localStorage.setItem("fr-accent", accent);
+    localStorage.setItem("fr-accent-pkmn", accent);
   }, [accent]);
 
   useEffect(() => {

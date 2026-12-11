@@ -102,7 +102,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className="dark" data-accent="orange" suppressHydrationWarning>
+    <html lang="en" className="dark" data-accent="green" suppressHydrationWarning>
       <head>
         <HeadContent />
       </head>
