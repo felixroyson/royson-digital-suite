@@ -199,15 +199,9 @@
 }
 
 .split-flap-text--minimal .split-flap-text__tile {
-  width: 0.68em;
+  width: 0.72em;
   background: none;
   box-shadow: none;
-  -webkit-mask:
-    linear-gradient(#000 0 0) top / 100% calc(50% - var(--split-flap-split, 0.045em) / 2) no-repeat,
-    linear-gradient(#000 0 0) bottom / 100% calc(50% - var(--split-flap-split, 0.045em) / 2) no-repeat;
-  mask:
-    linear-gradient(#000 0 0) top / 100% calc(50% - var(--split-flap-split, 0.045em) / 2) no-repeat,
-    linear-gradient(#000 0 0) bottom / 100% calc(50% - var(--split-flap-split, 0.045em) / 2) no-repeat;
 }
 
 .split-flap-text--minimal .split-flap-text__tile::before,

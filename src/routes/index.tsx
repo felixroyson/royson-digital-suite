@@ -36,7 +36,6 @@ import {
   Zap,
   Activity,
   Crosshair,
-  Lock,
   Search,
   Network,
   Smartphone,
@@ -71,11 +70,11 @@ import {
   BarChart2,
   FileText,
   Medal,
-  Volume2,
-  VolumeX,
 } from "lucide-react";
 import portrait from "@/assets/hero-portrait.png";
 import hackerPortrait from "@/assets/hero-hacker.jpg";
+import hackerPortraitBlue from "@/assets/hero-hacker-blue.jpg";
+import hackerPortraitPurple from "@/assets/hero-hacker-purple.jpg";
 import socWorkstation from "@/assets/soc-workstation.jpg";
 import stackBackdrop from "@/assets/stack-backdrop.jpg";
 import mitreAttackLogo from "@/assets/mitre-attack-logo.png";
@@ -88,6 +87,8 @@ import TargetCursor from "@/components/TargetCursor";
 import AccordionGallery from "@/components/AccordionGallery";
 import SpecularButton from "@/components/SpecularButton";
 import StarBorder from "@/components/StarBorder";
+import GradientASCII from "@/components/GradientASCII";
+import { useTheme, type Accent } from "@/lib/theme";
 export const Route = createFileRoute("/")({
   component: HomePage,
   head: () => ({
@@ -199,8 +200,11 @@ function useActiveSection(ids: string[]) {
 
 function Header() {
   const active = useActiveSection(NAV_IDS);
+  const { accent, setAccent } = useTheme();
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const nextAccent: Accent =
+    accent === "green" ? "purple" : accent === "purple" ? "blue" : "green";
 
   useEffect(() => {
     let raf = 0;
@@ -230,17 +234,28 @@ function Header() {
         }`}
       >
         <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-4 px-5 py-3.5 md:px-10">
-          <a href="#home" className="group flex shrink-0 items-center gap-3 whitespace-nowrap">
-            <span
-              className="grid h-9 w-9 sm:h-10 sm:w-10 shrink-0 place-items-center rounded-md border font-display text-sm font-bold tracking-tight"
-              style={{ borderColor: "var(--accent)", color: "var(--accent)" }}
+          <div className="flex shrink-0 items-center gap-3 whitespace-nowrap">
+            <button
+              type="button"
+              onClick={() => setAccent(nextAccent)}
+              aria-label={`Switch theme color (current: ${accent}, next: ${nextAccent})`}
+              title={`Theme: ${accent.toUpperCase()} — click to switch`}
+              className="grid h-9 w-9 sm:h-10 sm:w-10 shrink-0 place-items-center rounded-md border font-display text-sm font-bold tracking-tight transition-all hover:scale-105 cursor-pointer"
+              style={{
+                borderColor: "var(--accent)",
+                color: "var(--accent)",
+                boxShadow: "0 0 14px -5px var(--accent)",
+              }}
             >
               FR
-            </span>
-            <span className="hidden font-display text-sm font-medium tracking-[0.22em] sm:block whitespace-nowrap">
+            </button>
+            <a
+              href="#home"
+              className="hidden font-display text-sm font-medium tracking-[0.22em] sm:block whitespace-nowrap transition-colors hover:text-accent"
+            >
               FELIX ROYSON
-            </span>
-          </a>
+            </a>
+          </div>
 
           <nav
             aria-label="Primary Navigation"
@@ -417,6 +432,7 @@ function Tilt3D({
 
 function Hero() {
   const ref = useRef<HTMLDivElement>(null);
+  const { palette } = useTheme();
   const { scrollYProgress } = useScroll({
     target: ref,
     offset: ["start start", "end start"],
@@ -431,6 +447,36 @@ function Hero() {
       className="relative flex min-h-screen flex-col justify-between overflow-hidden pt-24 pb-20 max-w-full"
     >
       <CyberBackdrop />
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 overflow-hidden opacity-[0.26]"
+        style={{
+          maskImage: "radial-gradient(ellipse 85% 80% at 55% 48%, #000 35%, transparent 100%)",
+          WebkitMaskImage: "radial-gradient(ellipse 85% 80% at 55% 48%, #000 35%, transparent 100%)",
+        }}
+      >
+        <GradientASCII
+          colors={["#030806", palette.base, palette.secondary, palette.hex]}
+          shape="horizon"
+          characters=" 01=+xX#@*"
+          cellSize={18}
+          density={0.62}
+          glyphOpacity={0.58}
+          gradientOpacity={0.28}
+          glow={0.18}
+          depthOfField={0.15}
+          flicker={0.12}
+          softness={0.55}
+          scale={1.05}
+          flow={0.45}
+          speed={0.55}
+          grain={0.04}
+          mouseInteraction
+          scrambleRadius={0.09}
+          clickEffect="none"
+          dpr={1}
+        />
+      </div>
 
       <motion.div
         style={{ y, opacity }}
@@ -462,7 +508,7 @@ function Hero() {
                   fontSize={106}
                   letterSpacing={-0.04}
                   align="left"
-                  accentColor="var(--accent)"
+                  accentColor={palette.hex}
                   dashLength={4}
                   dashGap={2.5}
                   strokeWidth={1.6}
@@ -488,7 +534,7 @@ function Hero() {
                   fontSize={106}
                   letterSpacing={-0.04}
                   align="left"
-                  accentColor="var(--accent)"
+                  accentColor={palette.hex}
                   dashLength={4}
                   dashGap={2.5}
                   strokeWidth={1.6}
@@ -505,13 +551,13 @@ function Hero() {
                   className="text-foreground"
                 />
               </div>
-              <div className="my-0.5 flex items-center pl-1 sm:my-1">
+              <div className="my-0.5 flex max-w-full items-center overflow-hidden pl-1 sm:my-1">
                 <SplitFlapText
-                  words={["RESEARCHER.", "UI/UX DESIGNER.", "QA ANALYST.", "PENTESTER.", "SOC ANALYST.","DEVELOPER."]}
-                  padTo={11}
+                  words={["RESEARCHER.", "UI/UX DESIGNER", "QA ANALYST", "PENTESTER", "SOC ANALYST", "DEVELOPER"]}
+                  padTo={15}
                   align="left"
-                  fontSize="clamp(28px, 4.15vw, 58px)"
-                  gap="1px"
+                  fontSize="clamp(22px, 3.65vw, 52px)"
+                  gap="0px"
                   tileRadius={0}
                   tileColor="transparent"
                   textColor="var(--accent)"
@@ -520,7 +566,7 @@ function Hero() {
                   stagger={0.04}
                   flipsPerChar={6}
                   cycleDelay={2400}
-                  charset="ABCDEFGHIJKLMNOPQRSTUVWXYZ."
+                  charset="ABCDEFGHIJKLMNOPQRSTUVWXYZ./ "
                   depth={0.35}
                   glare={0}
                   order="left"
@@ -536,7 +582,7 @@ function Hero() {
                   fontSize={106}
                   letterSpacing={-0.04}
                   align="left"
-                  accentColor="var(--accent)"
+                  accentColor={palette.hex}
                   dashLength={4}
                   dashGap={2.5}
                   strokeWidth={1.6}
@@ -573,12 +619,12 @@ function Hero() {
                   href="#work"
                   size="sm"
                   radius={999}
-                  tint="#39e75f"
+                  tint={palette.hex}
                   tintOpacity={0.07}
                   blur={8}
-                  textColor="#39e75f"
-                  lineColor="#39ff14"
-                  baseColor="#1a472a"
+                  textColor={palette.hex}
+                  lineColor={palette.bright}
+                  baseColor={palette.base}
                   intensity={1.15}
                   idleIntensity={0.45}
                   thickness={1.4}
@@ -639,107 +685,20 @@ function SplitLine({ children, delay = 0 }: { children: string; delay?: number }
   );
 }
 
-function playCyberGlitchSfx(
-  ctx: AudioContext,
-  direction: "enter" | "exit"
-) {
-  try {
-    if (ctx.state === "suspended") {
-      void ctx.resume();
-    }
-    if (ctx.state !== "running") return;
-
-    const now = ctx.currentTime;
-    const isEnter = direction === "enter";
-
-    // 1. Stuttered digital glitch noise burst
-    const duration = isEnter ? 0.11 : 0.065;
-    const bufferSize = Math.floor(ctx.sampleRate * duration);
-    const noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-    const data = noiseBuffer.getChannelData(0);
-    for (let i = 0; i < bufferSize; i++) {
-      data[i] = Math.random() * 2 - 1;
-    }
-
-    const noise = ctx.createBufferSource();
-    noise.buffer = noiseBuffer;
-
-    const bandpass = ctx.createBiquadFilter();
-    bandpass.type = "bandpass";
-    bandpass.Q.setValueAtTime(3.2, now);
-    bandpass.frequency.setValueAtTime(isEnter ? 1700 : 2800, now);
-    bandpass.frequency.exponentialRampToValueAtTime(
-      isEnter ? 4200 : 950,
-      now + duration
-    );
-
-    const noiseGain = ctx.createGain();
-    noiseGain.gain.setValueAtTime(0.001, now);
-    if (isEnter) {
-      noiseGain.gain.linearRampToValueAtTime(0.075, now + 0.012);
-      noiseGain.gain.linearRampToValueAtTime(0.012, now + 0.042);
-      noiseGain.gain.linearRampToValueAtTime(0.06, now + 0.062);
-      noiseGain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-    } else {
-      noiseGain.gain.linearRampToValueAtTime(0.045, now + 0.01);
-      noiseGain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-    }
-
-    noise.connect(bandpass);
-    bandpass.connect(noiseGain);
-    noiseGain.connect(ctx.destination);
-    noise.start(now);
-    noise.stop(now + duration + 0.01);
-
-    // 2. Restrained scanner frequency sweep
-    const sweep = ctx.createOscillator();
-    const sweepFilter = ctx.createBiquadFilter();
-    const sweepGain = ctx.createGain();
-    const sweepLen = isEnter ? 0.18 : 0.13;
-
-    sweep.type = "sawtooth";
-    sweep.frequency.setValueAtTime(isEnter ? 240 : 480, now);
-    sweep.frequency.exponentialRampToValueAtTime(
-      isEnter ? 620 : 155,
-      now + sweepLen
-    );
-
-    sweepFilter.type = "lowpass";
-    sweepFilter.frequency.setValueAtTime(1450, now);
-
-    sweepGain.gain.setValueAtTime(0.001, now);
-    sweepGain.gain.linearRampToValueAtTime(isEnter ? 0.04 : 0.025, now + 0.02);
-    sweepGain.gain.exponentialRampToValueAtTime(0.0001, now + sweepLen);
-
-    sweep.connect(sweepFilter);
-    sweepFilter.connect(sweepGain);
-    sweepGain.connect(ctx.destination);
-    sweep.start(now);
-    sweep.stop(now + sweepLen + 0.01);
-
-    // 3. Crisp HUD lock-on micro-ping on enter
-    if (isEnter) {
-      const ping = ctx.createOscillator();
-      const pingGain = ctx.createGain();
-      ping.type = "sine";
-      ping.frequency.setValueAtTime(1040, now + 0.085);
-      ping.frequency.exponentialRampToValueAtTime(1480, now + 0.14);
-
-      pingGain.gain.setValueAtTime(0.0001, now + 0.085);
-      pingGain.gain.linearRampToValueAtTime(0.032, now + 0.095);
-      pingGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
-
-      ping.connect(pingGain);
-      pingGain.connect(ctx.destination);
-      ping.start(now + 0.085);
-      ping.stop(now + 0.17);
-    }
-  } catch {
-    // Ignore Web Audio restrictions cleanly
-  }
-}
-
 function PortraitFrame() {
+  const { accent } = useTheme();
+  const activeHackerPortrait =
+    accent === "blue"
+      ? hackerPortraitBlue
+      : accent === "purple"
+        ? hackerPortraitPurple
+        : hackerPortrait;
+  const activeHackerAlt =
+    accent === "blue"
+      ? "Anonymous hooded software engineer avatar with neon-blue FR branding and code deployment HUD"
+      : accent === "purple"
+        ? "Anonymous hooded UI/UX designer avatar with neon-purple FR branding and wireframe design HUD"
+        : "Anonymous autonomous cyber hacker wearing black hoodie with neon-green FR branding and cybersecurity HUD";
   const ref = useRef<HTMLDivElement>(null);
   const rx = useSpring(0, { stiffness: 120, damping: 18 });
   const ry = useSpring(0, { stiffness: 120, damping: 18 });
@@ -748,38 +707,24 @@ function PortraitFrame() {
   const [isTapped, setIsTapped] = useState(false);
   const [isTouchDevice, setIsTouchDevice] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
-  const [soundEnabled, setSoundEnabled] = useState(true);
   const [scanPhase, setScanPhase] = useState<"idle" | "enter" | "exit">("idle");
   const [scanRunId, setScanRunId] = useState(0);
 
   const lastPointerTypeRef = useRef<string>("mouse");
   const scanTimerRef = useRef<number | null>(null);
-  const audioCtxRef = useRef<AudioContext | null>(null);
 
   const isHacker = isHovered || isTapped;
 
-  const ensureAudioContext = (): AudioContext | null => {
-    if (typeof window === "undefined") return null;
-    if (!audioCtxRef.current) {
-      const Ctx =
-        window.AudioContext ||
-        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-      if (Ctx) {
-        audioCtxRef.current = new Ctx();
-      }
-    }
-    if (audioCtxRef.current && audioCtxRef.current.state === "suspended") {
-      void audioCtxRef.current.resume();
-    }
-    return audioCtxRef.current;
-  };
-
-  // Preload both portrait states & unlock Web Audio on first user gesture
+  // Preload all portrait states
   useEffect(() => {
     const preloadDefault = new Image();
     preloadDefault.src = portrait;
     const preloadHacker = new Image();
     preloadHacker.src = hackerPortrait;
+    const preloadHackerBlue = new Image();
+    preloadHackerBlue.src = hackerPortraitBlue;
+    const preloadHackerPurple = new Image();
+    preloadHackerPurple.src = hackerPortraitPurple;
 
     const motionMq = window.matchMedia("(prefers-reduced-motion: reduce)");
     const touchMq = window.matchMedia("(hover: none), (pointer: coarse)");
@@ -791,38 +736,18 @@ function PortraitFrame() {
     updatePrefs();
 
     const onFirstTouch = () => setIsTouchDevice(true);
-    const unlockAudio = () => {
-      ensureAudioContext();
-    };
     window.addEventListener("touchstart", onFirstTouch, { once: true, passive: true });
-    window.addEventListener("pointerdown", unlockAudio, { once: true, passive: true });
-    window.addEventListener("keydown", unlockAudio, { once: true, passive: true });
     motionMq.addEventListener("change", updatePrefs);
     touchMq.addEventListener("change", updatePrefs);
     return () => {
       window.removeEventListener("touchstart", onFirstTouch);
-      window.removeEventListener("pointerdown", unlockAudio);
-      window.removeEventListener("keydown", unlockAudio);
       motionMq.removeEventListener("change", updatePrefs);
       touchMq.removeEventListener("change", updatePrefs);
       if (scanTimerRef.current) clearTimeout(scanTimerRef.current);
-      if (audioCtxRef.current && audioCtxRef.current.state !== "closed") {
-        void audioCtxRef.current.close().catch(() => {});
-      }
     };
   }, []);
 
   const triggerScan = (direction: "enter" | "exit") => {
-    if (soundEnabled && !reducedMotion) {
-      const ctx = ensureAudioContext();
-      if (ctx) {
-        if (ctx.state === "running") {
-          playCyberGlitchSfx(ctx, direction);
-        } else {
-          void ctx.resume().then(() => playCyberGlitchSfx(ctx, direction)).catch(() => {});
-        }
-      }
-    }
     if (reducedMotion) return;
     if (scanTimerRef.current) clearTimeout(scanTimerRef.current);
     setScanPhase(direction);
@@ -837,17 +762,6 @@ function PortraitFrame() {
     setIsTapped(next);
     setIsHovered(false);
     triggerScan(next ? "enter" : "exit");
-  };
-
-  const handleToggleSound = () => {
-    const next = !soundEnabled;
-    setSoundEnabled(next);
-    if (next && !reducedMotion) {
-      const ctx = ensureAudioContext();
-      if (ctx) {
-        void ctx.resume().then(() => playCyberGlitchSfx(ctx, "enter")).catch(() => {});
-      }
-    }
   };
 
   return (
@@ -911,7 +825,7 @@ function PortraitFrame() {
           rotateY: ry,
           transformStyle: "preserve-3d",
         }}
-        className="relative h-full w-full cursor-pointer select-none outline-none focus-visible:ring-2 focus-visible:ring-[#39FF14] focus-visible:ring-offset-4 focus-visible:ring-offset-background"
+        className="relative h-full w-full cursor-pointer select-none outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-bright)] focus-visible:ring-offset-4 focus-visible:ring-offset-background"
       >
       {/* Radar rings — behind the portrait */}
       <div
@@ -922,7 +836,7 @@ function PortraitFrame() {
           className="animate-radar-spin absolute h-[108%] w-[108%] rounded-full border transition-colors duration-500"
           style={{
             borderColor: isHacker
-              ? "rgba(57, 255, 20, 0.38)"
+              ? "rgba(var(--accent-bright-rgb), 0.38)"
               : "color-mix(in oklab, var(--accent) 22%, transparent)",
           }}
         />
@@ -930,7 +844,7 @@ function PortraitFrame() {
           className="absolute h-[86%] w-[86%] rounded-full border transition-colors duration-500"
           style={{
             borderColor: isHacker
-              ? "rgba(57, 255, 20, 0.48)"
+              ? "rgba(var(--accent-bright-rgb), 0.48)"
               : "color-mix(in oklab, var(--accent) 30%, transparent)",
           }}
         />
@@ -944,14 +858,14 @@ function PortraitFrame() {
         style={{ transform: "translateZ(60px)" }}
         className="relative h-full w-full overflow-hidden rounded-md"
       >
-        {/* Accent halo — sits BEHIND the image, transitions to #39FF14 cyber glow */}
+        {/* Accent halo — sits BEHIND the image, transitions to var(--accent-bright) cyber glow */}
         <div
           aria-hidden
           className="absolute -inset-8 -z-10 rounded-full blur-3xl transition-all duration-[600ms]"
           style={{
             opacity: isHacker ? 0.9 : 0.7,
             background: isHacker
-              ? "radial-gradient(closest-side, rgba(57, 255, 20, 0.42), transparent 75%)"
+              ? "radial-gradient(closest-side, rgba(var(--accent-bright-rgb), 0.42), transparent 75%)"
               : "radial-gradient(closest-side, color-mix(in oklab, var(--accent) 45%, transparent), transparent 75%)",
           }}
         />
@@ -960,10 +874,10 @@ function PortraitFrame() {
         <div
           className="relative h-full w-full overflow-hidden rounded-md border transition-[border-color,box-shadow] duration-[600ms] ease-[cubic-bezier(0.22,1,0.36,1)]"
           style={{
-            borderColor: isHacker ? "rgba(57, 255, 20, 0.7)" : "var(--hairline)",
+            borderColor: isHacker ? "rgba(var(--accent-bright-rgb), 0.7)" : "var(--hairline)",
             background: "#050706",
             boxShadow: isHacker
-              ? "0 0 36px -6px rgba(57, 255, 20, 0.45), inset 0 0 22px rgba(57, 255, 20, 0.14)"
+              ? "0 0 36px -6px rgba(var(--accent-bright-rgb), 0.45), inset 0 0 22px rgba(var(--accent-bright-rgb), 0.14)"
               : "none",
           }}
         >
@@ -996,8 +910,8 @@ function PortraitFrame() {
             }}
           >
             <img
-              src={hackerPortrait}
-              alt="Anonymous autonomous cyber hacker wearing black hoodie with neon-green FR branding and cybersecurity HUD"
+              src={activeHackerPortrait}
+              alt={activeHackerAlt}
               width={833}
               height={1024}
               loading="eager"
@@ -1021,7 +935,7 @@ function PortraitFrame() {
             {!reducedMotion && isHacker && (
               <>
                 <img
-                  src={hackerPortrait}
+                  src={activeHackerPortrait}
                   alt=""
                   draggable={false}
                   className="portrait-glitch-occasional pointer-events-none absolute inset-0 h-full w-full object-cover mix-blend-screen"
@@ -1033,7 +947,7 @@ function PortraitFrame() {
                   style={{
                     animationDelay: "1.6s",
                     background:
-                      "linear-gradient(90deg, rgba(57,255,20,0.16), transparent 45%, rgba(57,255,20,0.12))",
+                      "linear-gradient(90deg, rgba(var(--accent-bright-rgb),0.16), transparent 45%, rgba(var(--accent-bright-rgb),0.12))",
                   }}
                 />
               </>
@@ -1048,7 +962,7 @@ function PortraitFrame() {
               className="pointer-events-none absolute inset-0 z-20 overflow-hidden"
             >
               <img
-                src={scanPhase === "enter" ? hackerPortrait : portrait}
+                src={scanPhase === "enter" ? activeHackerPortrait : portrait}
                 alt=""
                 draggable={false}
                 className="portrait-glitch-a absolute inset-0 h-full w-full object-cover mix-blend-screen"
@@ -1058,13 +972,13 @@ function PortraitFrame() {
                 className="portrait-glitch-b absolute inset-0"
                 style={{
                   background:
-                    "linear-gradient(90deg, rgba(57,255,20,0.2), transparent 40%, rgba(57,255,20,0.14))",
+                    "linear-gradient(90deg, rgba(var(--accent-bright-rgb),0.2), transparent 40%, rgba(var(--accent-bright-rgb),0.14))",
                 }}
               />
             </div>
           )}
 
-          {/* #39FF14 Scanning Laser Line during 600ms transition */}
+          {/* var(--accent-bright) Scanning Laser Line during 600ms transition */}
           {!reducedMotion && scanPhase !== "idle" && (
             <div
               key={`scan-${scanRunId}`}
@@ -1074,9 +988,9 @@ function PortraitFrame() {
               }`}
               style={{
                 background:
-                  "linear-gradient(90deg, transparent 4%, #39FF14 25%, #d6ffd0 50%, #39FF14 75%, transparent 96%)",
+                  "linear-gradient(90deg, transparent 4%, var(--accent-bright) 25%, #ffffff 50%, var(--accent-bright) 75%, transparent 96%)",
                 boxShadow:
-                  "0 0 18px 3px rgba(57, 255, 20, 0.85), 0 -18px 28px rgba(57, 255, 20, 0.28)",
+                  "0 0 18px 3px rgba(var(--accent-bright-rgb), 0.85), 0 -18px 28px rgba(var(--accent-bright-rgb), 0.28)",
               }}
             />
           )}
@@ -1117,10 +1031,10 @@ function PortraitFrame() {
               className="pointer-events-none absolute top-3 left-1/2 z-30 -translate-x-1/2 rounded-full border px-2.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.2em] backdrop-blur-md transition-colors duration-300"
               style={{
                 borderColor: isHacker
-                  ? "rgba(57, 255, 20, 0.6)"
+                  ? "rgba(var(--accent-bright-rgb), 0.6)"
                   : "rgba(255, 255, 255, 0.2)",
                 background: "rgba(5, 8, 6, 0.72)",
-                color: isHacker ? "#39FF14" : "rgba(255, 255, 255, 0.75)",
+                color: isHacker ? "var(--accent-bright)" : "rgba(255, 255, 255, 0.75)",
               }}
             >
               {isHacker ? "Tap · Restore" : "Tap · Hacker Mode"}
@@ -1129,13 +1043,13 @@ function PortraitFrame() {
         </div>
       </motion.div>
 
-      {/* Corner ticks — shift smoothly to #39FF14 on hacker state */}
+      {/* Corner ticks — shift smoothly to var(--accent-bright) on hacker state */}
       {["top-0 left-0", "top-0 right-0", "bottom-0 left-0", "bottom-0 right-0"].map((p) => (
         <span
           key={p}
           className={`pointer-events-none absolute ${p} h-4 w-4 transition-colors duration-[600ms]`}
           style={{
-            borderColor: isHacker ? "#39FF14" : "var(--accent)",
+            borderColor: isHacker ? "var(--accent-bright)" : "var(--accent)",
             borderStyle: "solid",
             borderTopWidth: p.includes("top") ? 2 : 0,
             borderBottomWidth: p.includes("bottom") ? 2 : 0,
@@ -1146,33 +1060,6 @@ function PortraitFrame() {
         />
       ))}
     </motion.div>
-
-      {/* Subtle Glitch SFX Toggle Pill */}
-      <button
-        type="button"
-        onClick={handleToggleSound}
-        aria-pressed={soundEnabled}
-        aria-label={soundEnabled ? "Mute portrait glitch sound effect" : "Enable portrait glitch sound effect"}
-        title={soundEnabled ? "Glitch SFX On (click to mute)" : "Glitch SFX Muted (click to enable)"}
-        className="absolute top-3 left-3 z-30 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono text-[9px] uppercase tracking-[0.18em] backdrop-blur-md transition-colors duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#39FF14]"
-        style={{
-          transform: "translateZ(120px)",
-          borderColor: !soundEnabled
-            ? "rgba(255, 255, 255, 0.16)"
-            : isHacker
-              ? "rgba(57, 255, 20, 0.65)"
-              : "rgba(255, 255, 255, 0.22)",
-          background: "rgba(5, 8, 6, 0.72)",
-          color: !soundEnabled
-            ? "rgba(255, 255, 255, 0.55)"
-            : isHacker
-              ? "#39FF14"
-              : "rgba(255, 255, 255, 0.85)",
-        }}
-      >
-        {soundEnabled ? <Volume2 size={11} /> : <VolumeX size={11} />}
-        <span>{soundEnabled ? "SFX" : "MUTE"}</span>
-      </button>
     </div>
   );
 }
@@ -1312,6 +1199,7 @@ function Scroll3DSection({
 /* -------------------- ABOUT -------------------- */
 
 function About() {
+  const { palette } = useTheme();
   const sectionRef = useRef<HTMLDivElement>(null);
   const statsInView = useInView(sectionRef, { once: true });
   const [reducedMotion, setReducedMotion] = useState(false);
@@ -1404,12 +1292,12 @@ function About() {
       <div
         aria-hidden
         className="about-ambient-drift pointer-events-none absolute -top-20 left-1/3 h-80 w-96 rounded-full blur-[110px] opacity-20"
-        style={{ background: "radial-gradient(closest-side, #39E75F, transparent)" }}
+        style={{ background: "radial-gradient(closest-side, var(--accent-hex), transparent)" }}
       />
       <div
         aria-hidden
         className="pointer-events-none absolute -bottom-24 right-1/4 h-72 w-80 rounded-full blur-[120px] opacity-15"
-        style={{ background: "radial-gradient(closest-side, #39E75F, transparent)" }}
+        style={{ background: "radial-gradient(closest-side, var(--accent-hex), transparent)" }}
       />
 
       <div ref={sectionRef} className="relative z-10">
@@ -1417,7 +1305,7 @@ function About() {
         <div className="mb-10 md:mb-12">
           <div className="flex flex-wrap items-baseline justify-between gap-3">
             <div className="flex items-baseline gap-3.5">
-              <span className="font-mono text-2xl font-bold tracking-tight text-[#39E75F] sm:text-3xl">
+              <span className="font-mono text-2xl font-bold tracking-tight text-accent sm:text-3xl">
                 01
               </span>
               <span className="font-mono text-xs uppercase tracking-[0.26em] text-[#F5F7F5] sm:text-sm">
@@ -1428,7 +1316,7 @@ function About() {
               // Get To Know Me
             </span>
           </div>
-          <div className="mt-3 h-[1px] w-full bg-gradient-to-r from-[#39E75F]/80 via-[#39E75F]/25 to-[#1c2620]" />
+          <div className="mt-3 h-[1px] w-full bg-gradient-to-r from-accent/80 via-accent/25 to-[#1c2620]" />
         </div>
 
         {/* Three-Part Cybersecurity Composition */}
@@ -1440,8 +1328,8 @@ function About() {
             className="relative lg:col-span-5"
           >
             {/* WHO AM I? angled badge */}
-            <div className="mb-5 inline-flex items-center -skew-x-12 rounded-md border border-[#39E75F]/45 bg-[#39E75F]/10 px-3.5 py-1.5">
-              <span className="skew-x-12 font-mono text-[11px] font-semibold uppercase tracking-[0.22em] text-[#39E75F]">
+            <div className="mb-5 inline-flex items-center -skew-x-12 rounded-md border border-accent/45 bg-accent/10 px-3.5 py-1.5">
+              <span className="skew-x-12 font-mono text-[11px] font-semibold uppercase tracking-[0.22em] text-accent">
                 &gt; Who Am I?
               </span>
             </div>
@@ -1449,10 +1337,10 @@ function About() {
             <h2 className="font-display text-4xl font-bold leading-[1.06] tracking-tight text-[#F5F7F5] sm:text-5xl xl:text-[54px]">
               I don&apos;t just code.
               <br />I engineer{" "}
-              <span className="text-[#39E75F]">trust.</span>
+              <span className="text-accent">trust.</span>
               <span
                 aria-hidden
-                className="about-cursor-blink ml-1 inline-block font-mono font-normal text-[#39E75F]"
+                className="about-cursor-blink ml-1 inline-block font-mono font-normal text-accent"
               >
                 |
               </span>
@@ -1471,10 +1359,10 @@ function About() {
               {skillPillars.map(({ label, Icon }) => (
                 <div
                   key={label}
-                  className="group relative rounded-xl border border-[#1d2d23] bg-[#09110d]/90 px-3 py-3.5 -skew-x-6 transition-all duration-300 hover:-translate-y-1 hover:border-[#39E75F]/65 hover:bg-[#0d1912] hover:shadow-[0_10px_24px_-12px_rgba(57,231,95,0.45)]"
+                  className="group relative rounded-xl border border-[#1d2d23] bg-[#09110d]/90 px-3 py-3.5 -skew-x-6 transition-all duration-300 hover:-translate-y-1 hover:border-accent/65 hover:bg-[#0d1912] hover:shadow-[0_10px_24px_-12px_rgba(var(--accent-rgb),0.45)]"
                 >
                   <div className="flex flex-col items-center justify-center gap-2 text-center skew-x-6">
-                    <span className="grid h-8 w-8 place-items-center rounded-lg border border-[#39E75F]/25 bg-[#39E75F]/10 text-[#39E75F] transition-transform duration-300 group-hover:scale-105">
+                    <span className="grid h-8 w-8 place-items-center rounded-lg border border-accent/25 bg-accent/10 text-accent transition-transform duration-300 group-hover:scale-105">
                       <Icon size={16} />
                     </span>
                     <span className="font-sans text-[11.5px] font-medium leading-tight text-[#F5F7F5]">
@@ -1489,7 +1377,7 @@ function About() {
           {/* CENTER — Cybersecurity Workstation Visual (Reusing socWorkstation asset) */}
           <div className="lg:col-span-3">
             <div
-              className="group relative mx-auto h-[300px] w-full max-w-[380px] overflow-hidden rounded-2xl border border-[#39E75F]/25 bg-[#040706] sm:h-[360px] lg:h-[420px] lg:max-w-none"
+              className="group relative mx-auto h-[300px] w-full max-w-[380px] overflow-hidden rounded-2xl border border-accent/25 bg-[#040706] sm:h-[360px] lg:h-[420px] lg:max-w-none"
               style={{
                 clipPath: "polygon(10% 0%, 100% 0%, 92% 100%, 0% 100%)",
               }}
@@ -1520,7 +1408,7 @@ function About() {
               />
               <div
                 aria-hidden
-                className="pointer-events-none absolute inset-y-6 left-2 w-[2px] rounded-full bg-gradient-to-b from-transparent via-[#39E75F]/65 to-transparent"
+                className="pointer-events-none absolute inset-y-6 left-2 w-[2px] rounded-full bg-gradient-to-b from-transparent via-accent/65 to-transparent"
               />
             </div>
           </div>
@@ -1538,8 +1426,8 @@ function About() {
             <StarBorder
               as="div"
               card
-              color="#39E75F"
-              trailColor="#10B981"
+              color={palette.hex}
+              trailColor={palette.secondary}
               duration={5.2}
               thickness={1.2}
               radius={16}
@@ -1549,36 +1437,36 @@ function About() {
               hover="lap"
               clickPulse={false}
               backgroundColor="rgba(7, 13, 10, 0.95)"
-              borderColor="#243b2c"
-              className="rounded-2xl shadow-[0_20px_50px_-24px_rgba(0,0,0,0.9)] backdrop-blur-md transition-colors duration-300 hover:border-[#39E75F]/45"
+              borderColor={`rgba(${palette.rgb}, 0.25)`}
+              className="rounded-2xl shadow-[0_20px_50px_-24px_rgba(0,0,0,0.9)] backdrop-blur-md transition-colors duration-300 hover:border-accent/45"
             >
               <div className="relative overflow-hidden rounded-2xl p-5 sm:p-6">
               {/* Top subtle green highlight */}
               <div
                 aria-hidden
-                className="pointer-events-none absolute inset-x-10 top-0 h-[1px] bg-gradient-to-r from-transparent via-[#39E75F]/75 to-transparent"
+                className="pointer-events-none absolute inset-x-10 top-0 h-[1px] bg-gradient-to-r from-transparent via-accent/75 to-transparent"
               />
 
               {/* Header */}
-              <div className="flex items-center justify-between gap-3 border-b border-[#18261d] pb-3.5">
+              <div className="flex items-center justify-between gap-3 border-b border-accent/15 pb-3.5">
                 <div className="flex items-center gap-2.5">
-                  <span className="grid h-7 w-7 place-items-center rounded-lg border border-[#39E75F]/35 bg-[#39E75F]/10 text-[#39E75F]">
+                  <span className="grid h-7 w-7 place-items-center rounded-lg border border-accent/35 bg-accent/10 text-accent">
                     <BarChart2 size={14} />
                   </span>
                   <span className="font-mono text-xs font-semibold uppercase tracking-[0.2em] text-[#F5F7F5]">
                     At A Glance
                   </span>
                 </div>
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#39E75F]/40 bg-[#39E75F]/10 px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#39E75F]">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#39E75F] animate-pulse motion-reduce:animate-none" />
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-accent/40 bg-accent/10 px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-accent">
+                  <span className="h-1.5 w-1.5 rounded-full bg-accent animate-pulse motion-reduce:animate-none" />
                   Available
                 </span>
               </div>
 
               {/* Featured Top Academic Banner */}
-              <div className="mt-4 flex items-center justify-between gap-3 rounded-xl border border-[#1d3124] bg-gradient-to-r from-[#0b1810] to-[#08100c] px-3.5 py-3">
+              <div className="mt-4 flex items-center justify-between gap-3 rounded-xl border border-accent/20 bg-gradient-to-r from-[#0b1810] to-[#08100c] px-3.5 py-3">
                 <div className="flex min-w-0 items-center gap-2.5">
-                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-[#39E75F]/30 bg-[#39E75F]/10 text-[#39E75F]">
+                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-accent/30 bg-accent/10 text-accent">
                     <GraduationCap size={15} />
                   </span>
                   <div className="min-w-0">
@@ -1599,10 +1487,10 @@ function About() {
                   return (
                     <div
                       key={stat.label}
-                      className="group/stat rounded-xl border border-[#18271d] bg-[#0a120d]/90 p-3 transition-all duration-200 hover:border-[#39E75F]/45 hover:bg-[#0d1912]"
+                      className="group/stat rounded-xl border border-accent/15 bg-[#0a120d]/90 p-3 transition-all duration-200 hover:border-accent/45 hover:bg-[#0d1912]"
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-[#0f1d14] text-[#39E75F] transition-colors group-hover/stat:bg-[#39E75F]/15">
+                        <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-[#0f1d14] text-accent transition-colors group-hover/stat:bg-accent/15">
                           <Icon size={14} />
                         </span>
                         <span
@@ -1622,23 +1510,23 @@ function About() {
               </div>
 
               {/* Bottom Clean Single-Line Focus & Languages Rows */}
-              <div className="mt-3 divide-y divide-[#15221a] rounded-xl border border-[#18271d] bg-[#060c09]/90 px-3.5">
+              <div className="mt-3 divide-y divide-[#15221a] rounded-xl border border-accent/15 bg-[#060c09]/90 px-3.5">
                 <div className="flex items-center justify-between gap-3 py-2.5">
                   <div className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-[#929A96]">
-                    <Crosshair size={12} className="text-[#39E75F]" />
+                    <Crosshair size={12} className="text-accent" />
                     <span>Focus</span>
                   </div>
-                  <span className="whitespace-nowrap rounded-md border border-[#39E75F]/35 bg-[#39E75F]/10 px-2.5 py-0.5 font-mono text-[11px] font-medium text-[#39E75F]">
+                  <span className="whitespace-nowrap rounded-md border border-accent/35 bg-accent/10 px-2.5 py-0.5 font-mono text-[11px] font-medium text-accent">
                     Security Engineering
                   </span>
                 </div>
 
                 <div className="flex items-center justify-between gap-3 py-2.5">
                   <div className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-[#929A96]">
-                    <Languages size={12} className="text-[#39E75F]" />
+                    <Languages size={12} className="text-accent" />
                     <span>Languages</span>
                   </div>
-                  <span className="whitespace-nowrap rounded-md border border-[#39E75F]/35 bg-[#39E75F]/10 px-2.5 py-0.5 font-mono text-[11px] font-medium text-[#39E75F]">
+                  <span className="whitespace-nowrap rounded-md border border-accent/35 bg-accent/10 px-2.5 py-0.5 font-mono text-[11px] font-medium text-accent">
                     Tamil · English
                   </span>
                 </div>
@@ -1649,16 +1537,16 @@ function About() {
         </div>
 
         {/* Bottom Horizontal Strip — Identity & Contact */}
-        <div className="relative mt-10 overflow-hidden rounded-2xl border border-[#39E75F]/30 bg-[#080f0b]/95 shadow-[0_0_32px_-16px_rgba(57,231,95,0.28)]">
+        <div className="relative mt-10 overflow-hidden rounded-2xl border border-accent/30 bg-[#080f0b]/95 shadow-[0_0_32px_-16px_rgba(var(--accent-rgb),0.28)]">
           <div
             aria-hidden
-            className="pointer-events-none absolute inset-x-16 bottom-0 h-[1px] bg-gradient-to-r from-transparent via-[#39E75F]/65 to-transparent"
+            className="pointer-events-none absolute inset-x-16 bottom-0 h-[1px] bg-gradient-to-r from-transparent via-accent/65 to-transparent"
           />
 
           <div className="flex flex-col lg:flex-row lg:items-stretch">
             {/* Left IDENTITY & CONTACT Badge Block */}
             <div className="flex shrink-0 items-center gap-2.5 border-b border-[#19271e] bg-[#0b1610] px-5 py-3.5 lg:border-b-0 lg:border-r lg:px-5">
-              <User size={15} className="shrink-0 text-[#39E75F]" />
+              <User size={15} className="shrink-0 text-accent" />
               <span className="whitespace-nowrap font-mono text-xs font-semibold uppercase tracking-[0.18em] text-[#F5F7F5]">
                 Identity &amp; Contact
               </span>
@@ -1671,7 +1559,7 @@ function About() {
                 const inner = (
                   <>
                     <div className="flex min-w-0 items-center gap-2.5">
-                      <span className="grid h-7 w-7 shrink-0 place-items-center rounded-md bg-[#0e1812] text-[#39E75F] transition-colors group-hover:bg-[#39E75F]/15">
+                      <span className="grid h-7 w-7 shrink-0 place-items-center rounded-md bg-[#0e1812] text-accent transition-colors group-hover:bg-accent/15">
                         <Icon size={14} />
                       </span>
                       <div className="min-w-0 flex-1">
@@ -1680,7 +1568,7 @@ function About() {
                         </div>
                         <div
                           title={item.label}
-                          className="truncate font-sans text-xs font-medium text-[#F5F7F5] transition-colors group-hover:text-[#39E75F]"
+                          className="truncate font-sans text-xs font-medium text-[#F5F7F5] transition-colors group-hover:text-accent"
                         >
                           {item.label}
                         </div>
@@ -1689,7 +1577,7 @@ function About() {
                     {item.external && (
                       <ArrowUpRight
                         size={13}
-                        className="shrink-0 text-[#929A96] transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-[#39E75F]"
+                        className="shrink-0 text-[#929A96] transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-accent"
                       />
                     )}
                   </>
@@ -1701,14 +1589,14 @@ function About() {
                     href={item.href}
                     target={item.external ? "_blank" : undefined}
                     rel={item.external ? "noopener noreferrer" : undefined}
-                    className="group flex min-w-0 items-center justify-between gap-2 overflow-hidden px-3.5 py-3.5 outline-none transition-colors hover:bg-[#39E75F]/5 focus-visible:bg-[#39E75F]/10"
+                    className="group flex min-w-0 items-center justify-between gap-2 overflow-hidden px-3.5 py-3.5 outline-none transition-colors hover:bg-accent/5 focus-visible:bg-accent/10"
                   >
                     {inner}
                   </a>
                 ) : (
                   <div
                     key={item.label}
-                    className="group flex min-w-0 items-center justify-between gap-2 overflow-hidden px-3.5 py-3.5 transition-colors hover:bg-[#39E75F]/5"
+                    className="group flex min-w-0 items-center justify-between gap-2 overflow-hidden px-3.5 py-3.5 transition-colors hover:bg-accent/5"
                   >
                     {inner}
                   </div>
@@ -1739,9 +1627,9 @@ function Education() {
       >
         <defs>
           <linearGradient id="eduWaveGrad" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stopColor="#39E75F" stopOpacity="0.06" />
-            <stop offset="50%" stopColor="#39E75F" stopOpacity="0.55" />
-            <stop offset="100%" stopColor="#39E75F" stopOpacity="0.08" />
+            <stop offset="0%" stopColor="var(--accent-hex)" stopOpacity="0.06" />
+            <stop offset="50%" stopColor="var(--accent-hex)" stopOpacity="0.55" />
+            <stop offset="100%" stopColor="var(--accent-hex)" stopOpacity="0.08" />
           </linearGradient>
         </defs>
         <path
@@ -1763,10 +1651,10 @@ function Education() {
         <div className="mb-10">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-3.5">
-              <span className="grid h-9 w-9 place-items-center rounded-lg border border-[#39E75F]/45 bg-[#39E75F]/10 text-[#39E75F] shadow-[0_0_16px_-4px_rgba(57,231,95,0.45)]">
+              <span className="grid h-9 w-9 place-items-center rounded-lg border border-accent/45 bg-accent/10 text-accent shadow-[0_0_16px_-4px_rgba(var(--accent-rgb),0.45)]">
                 <GraduationCap size={18} />
               </span>
-              <span className="font-mono text-2xl font-bold tracking-tight text-[#39E75F] sm:text-3xl">
+              <span className="font-mono text-2xl font-bold tracking-tight text-accent sm:text-3xl">
                 02
               </span>
               <div className="border-l border-[#1f3425] pl-3.5">
@@ -1781,11 +1669,11 @@ function Education() {
 
             <div aria-hidden className="hidden items-center gap-1 sm:flex">
               {[...Array(5)].map((_, i) => (
-                <span key={i} className="h-3 w-1.5 -skew-x-12 rounded-[1px] bg-[#39E75F]/80" />
+                <span key={i} className="h-3 w-1.5 -skew-x-12 rounded-[1px] bg-accent/80" />
               ))}
             </div>
           </div>
-          <div className="mt-3 h-[1px] w-full bg-gradient-to-r from-[#39E75F]/85 via-[#39E75F]/35 to-[#18221b]" />
+          <div className="mt-3 h-[1px] w-full bg-gradient-to-r from-accent/85 via-accent/35 to-[#18221b]" />
         </div>
 
         {/* Vertical Timeline + Stacked Horizontal Cards */}
@@ -1793,34 +1681,34 @@ function Education() {
           {/* Continuous Vertical Timeline Rail on Desktop */}
           <div
             aria-hidden
-            className="pointer-events-none absolute left-[138px] top-16 bottom-16 hidden w-[1.5px] bg-gradient-to-b from-[#39E75F]/85 via-[#39E75F]/55 to-[#39E75F]/20 lg:block"
+            className="pointer-events-none absolute left-[138px] top-16 bottom-16 hidden w-[1.5px] bg-gradient-to-b from-accent/85 via-accent/55 to-accent/20 lg:block"
           />
 
           {/* ROW 1 — UNIVERSITY */}
           <div className="relative flex flex-col gap-3 lg:flex-row lg:items-center lg:gap-0">
             {/* Desktop Left Timeline Node */}
             <div className="hidden w-[166px] shrink-0 items-center lg:flex">
-              <span className="rounded-full border border-[#39E75F]/55 bg-[#08130c] px-3 py-1 font-mono text-[11px] font-medium text-[#D5DDD8] shadow-[0_0_16px_-6px_rgba(57,231,95,0.5)]">
+              <span className="rounded-full border border-accent/55 bg-[#08130c] px-3 py-1 font-mono text-[11px] font-medium text-[#D5DDD8] shadow-[0_0_16px_-6px_rgba(var(--accent-rgb),0.5)]">
                 2022 – 2027
               </span>
               <div className="relative flex flex-1 items-center">
-                <span className="timeline-node-pulse h-3.5 w-3.5 shrink-0 rounded-full border-2 border-[#39E75F] bg-[#39E75F]" />
-                <span className="h-[1.5px] flex-1 bg-[#39E75F]/65" />
+                <span className="timeline-node-pulse h-3.5 w-3.5 shrink-0 rounded-full border-2 border-accent bg-accent" />
+                <span className="h-[1.5px] flex-1 bg-accent/65" />
               </div>
             </div>
 
             {/* University Card */}
             <div
               data-reveal="left"
-              className="cyber-sheen group relative flex-1 overflow-hidden rounded-2xl border border-[#39E75F]/55 bg-[#07100a]/95 shadow-[0_0_40px_-16px_rgba(57,231,95,0.45)] transition-all duration-300 hover:-translate-y-0.5 hover:border-[#39E75F]/85"
+              className="cyber-sheen group relative flex-1 overflow-hidden rounded-2xl border border-accent/55 bg-[#07100a]/95 shadow-[0_0_40px_-16px_rgba(var(--accent-rgb),0.45)] transition-all duration-300 hover:-translate-y-0.5 hover:border-accent/85"
             >
               <div
                 aria-hidden
-                className="pointer-events-none absolute inset-x-10 top-0 h-[1px] bg-gradient-to-r from-transparent via-[#39E75F] to-transparent opacity-85"
+                className="pointer-events-none absolute inset-x-10 top-0 h-[1px] bg-gradient-to-r from-transparent via-accent to-transparent opacity-85"
               />
               <div
                 aria-hidden
-                className="pointer-events-none absolute inset-x-16 bottom-0 h-[1px] bg-gradient-to-r from-transparent via-[#39E75F]/75 to-transparent"
+                className="pointer-events-none absolute inset-x-16 bottom-0 h-[1px] bg-gradient-to-r from-transparent via-accent/75 to-transparent"
               />
 
               <div className="flex flex-col md:flex-row">
@@ -1828,7 +1716,7 @@ function Education() {
                 <div className="relative z-10 flex flex-1 flex-col justify-between gap-6 p-6 sm:flex-row sm:items-center sm:p-7">
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="inline-flex items-center gap-1.5 rounded-full border border-[#39E75F]/45 bg-[#39E75F]/10 px-3 py-0.5 font-mono text-[10.5px] font-semibold uppercase tracking-[0.16em] text-[#39E75F]">
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-accent/45 bg-accent/10 px-3 py-0.5 font-mono text-[10.5px] font-semibold uppercase tracking-[0.16em] text-accent">
                         <GraduationCap size={13} />
                         <span>University</span>
                       </span>
@@ -1841,23 +1729,23 @@ function Education() {
                       Integrated M.Tech. in Computer Science and Engineering
                     </h3>
 
-                    <div className="mt-1.5 font-sans text-sm font-semibold text-[#39E75F]">
+                    <div className="mt-1.5 font-sans text-sm font-semibold text-accent">
                       Erode Sengunthar Engineering College
                     </div>
 
                     <div className="mt-2.5 flex items-center gap-1.5 font-sans text-xs text-[#929A96]">
-                      <MapPin size={13} className="shrink-0 text-[#39E75F]/85" />
+                      <MapPin size={13} className="shrink-0 text-accent/85" />
                       <span>Perundurai, Tamil Nadu</span>
                     </div>
                   </div>
 
                   {/* CGPA Metric Block */}
                   <div className="flex shrink-0 flex-col items-start border-t border-[#18291d] pt-4 sm:items-center sm:border-l sm:border-t-0 sm:pl-6 sm:pr-2 sm:pt-0">
-                    <BarChart2 size={18} className="text-[#39E75F]" />
+                    <BarChart2 size={18} className="text-accent" />
                     <span className="mt-1 font-mono text-[10px] uppercase tracking-[0.18em] text-[#929A96]">
                       CGPA
                     </span>
-                    <div className="mt-0.5 font-display text-3xl font-extrabold tracking-tight text-[#39E75F] sm:text-4xl">
+                    <div className="mt-0.5 font-display text-3xl font-extrabold tracking-tight text-accent sm:text-4xl">
                       8.09
                     </div>
                     <span className="mt-0.5 font-mono text-[10px] text-[#929A96]">
@@ -1885,7 +1773,7 @@ function Education() {
                   />
                   <div
                     aria-hidden
-                    className="pointer-events-none absolute inset-0 bg-[#39E75F]/0 transition-colors duration-300 group-hover:bg-[#39E75F]/10"
+                    className="pointer-events-none absolute inset-0 bg-accent/0 transition-colors duration-300 group-hover:bg-accent/10"
                   />
                 </div>
               </div>
@@ -1896,12 +1784,12 @@ function Education() {
           <div className="relative flex flex-col gap-3 lg:flex-row lg:items-center lg:gap-0">
             {/* Desktop Left Timeline Node */}
             <div className="hidden w-[166px] shrink-0 items-center lg:flex">
-              <span className="rounded-full border border-[#39E75F]/45 bg-[#08130c] px-3 py-1 font-mono text-[11px] font-medium text-[#D5DDD8] shadow-[0_0_16px_-6px_rgba(57,231,95,0.45)]">
+              <span className="rounded-full border border-accent/45 bg-[#08130c] px-3 py-1 font-mono text-[11px] font-medium text-[#D5DDD8] shadow-[0_0_16px_-6px_rgba(var(--accent-rgb),0.45)]">
                 2019 – 2022
               </span>
               <div className="relative flex flex-1 items-center">
-                <span className="timeline-node-pulse h-3.5 w-3.5 shrink-0 rounded-full border-2 border-[#39E75F] bg-[#39E75F]" />
-                <span className="h-[1.5px] flex-1 bg-[#39E75F]/55" />
+                <span className="timeline-node-pulse h-3.5 w-3.5 shrink-0 rounded-full border-2 border-accent bg-accent" />
+                <span className="h-[1.5px] flex-1 bg-accent/55" />
               </div>
             </div>
 
@@ -1909,11 +1797,11 @@ function Education() {
             <div
               data-reveal="right"
               style={{ ["--reveal-delay" as string]: "90ms" }}
-              className="cyber-sheen group relative flex-1 overflow-hidden rounded-2xl border border-[#1f3426] bg-[#070d09]/95 shadow-[0_18px_48px_-22px_rgba(0,0,0,0.85)] transition-all duration-300 hover:-translate-y-0.5 hover:border-[#39E75F]/55"
+              className="cyber-sheen group relative flex-1 overflow-hidden rounded-2xl border border-[#1f3426] bg-[#070d09]/95 shadow-[0_18px_48px_-22px_rgba(0,0,0,0.85)] transition-all duration-300 hover:-translate-y-0.5 hover:border-accent/55"
             >
               <div
                 aria-hidden
-                className="pointer-events-none absolute inset-x-12 top-0 h-[1px] bg-gradient-to-r from-transparent via-[#39E75F]/45 to-transparent"
+                className="pointer-events-none absolute inset-x-12 top-0 h-[1px] bg-gradient-to-r from-transparent via-accent/45 to-transparent"
               />
 
               <div className="flex flex-col md:flex-row">
@@ -1921,7 +1809,7 @@ function Education() {
                 <div className="relative z-10 flex flex-1 flex-col justify-between gap-6 p-6 sm:flex-row sm:items-center sm:p-7">
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="inline-flex items-center gap-1.5 rounded-full border border-[#39E75F]/40 bg-[#39E75F]/10 px-3 py-0.5 font-mono text-[10.5px] font-semibold uppercase tracking-[0.16em] text-[#39E75F]">
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-accent/40 bg-accent/10 px-3 py-0.5 font-mono text-[10.5px] font-semibold uppercase tracking-[0.16em] text-accent">
                         <BookOpen size={13} />
                         <span>Schooling</span>
                       </span>
@@ -1934,7 +1822,7 @@ function Education() {
                       Daniel Thomas Matric Higher Secondary School
                     </h3>
 
-                    <div className="mt-1.5 font-sans text-sm font-medium text-[#39E75F]">
+                    <div className="mt-1.5 font-sans text-sm font-medium text-accent">
                       Higher Secondary &amp; Secondary Education
                     </div>
                   </div>
@@ -1942,7 +1830,7 @@ function Education() {
                   {/* HSC & SSLC Metrics */}
                   <div className="grid shrink-0 grid-cols-2 gap-6 border-t border-[#18291d] pt-4 sm:border-l sm:border-t-0 sm:pl-6 sm:pr-2 sm:pt-0">
                     <div>
-                      <GraduationCap size={16} className="text-[#39E75F]" />
+                      <GraduationCap size={16} className="text-accent" />
                       <div className="mt-1.5 font-mono text-[10px] uppercase tracking-wider text-[#929A96]">
                         HSC (12th)
                       </div>
@@ -1951,7 +1839,7 @@ function Education() {
                       </div>
                     </div>
                     <div className="border-l border-[#18291d] pl-6">
-                      <FileText size={16} className="text-[#39E75F]" />
+                      <FileText size={16} className="text-accent" />
                       <div className="mt-1.5 font-mono text-[10px] uppercase tracking-wider text-[#929A96]">
                         SSLC (10th)
                       </div>
@@ -1981,7 +1869,7 @@ function Education() {
                   />
                   <div
                     aria-hidden
-                    className="pointer-events-none absolute inset-0 bg-[#39E75F]/0 transition-colors duration-300 group-hover:bg-[#39E75F]/10"
+                    className="pointer-events-none absolute inset-0 bg-accent/0 transition-colors duration-300 group-hover:bg-accent/10"
                   />
                 </div>
               </div>
@@ -2041,6 +1929,7 @@ function MitreAttackBrandLogo() {
 }
 
 function InternshipExperience() {
+  const { palette } = useTheme();
   const containerRef = useRef<HTMLDivElement>(null);
   const isInView = useInView(containerRef, { once: true });
   const [visible, setVisible] = useState(false);
@@ -2144,8 +2033,8 @@ function InternshipExperience() {
         <StarBorder
           as="div"
           card
-          color="#39E75F"
-          trailColor="#10B981"
+          color={palette.hex}
+          trailColor={palette.secondary}
           duration={6}
           thickness={1.2}
           radius={16}
@@ -2155,31 +2044,31 @@ function InternshipExperience() {
           hover="lap"
           clickPulse={false}
           backgroundColor="rgba(7, 13, 10, 0.95)"
-          borderColor="#243b2c"
+          borderColor={`rgba(${palette.rgb}, 0.25)`}
           className="rounded-2xl shadow-[0_24px_60px_-24px_rgba(0,0,0,0.9)] backdrop-blur-md"
         >
         <div className="relative overflow-hidden rounded-2xl">
         {/* Top subtle neon highlight */}
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-x-12 top-0 h-[1px] bg-gradient-to-r from-transparent via-[#39E75F]/75 to-transparent"
+          className="pointer-events-none absolute inset-x-12 top-0 h-[1px] bg-gradient-to-r from-transparent via-accent/75 to-transparent"
         />
         <div aria-hidden className="pointer-events-none absolute inset-0 grid-bg opacity-25" />
 
         {/* Top Command Centre Header Bar */}
-        <div className="relative z-10 flex flex-wrap items-center justify-between gap-3 border-b border-[#18271d] bg-[#08100b]/90 px-5 py-2.5 backdrop-blur-md">
-          <div className="flex items-center gap-2 font-mono text-[10.5px] uppercase tracking-[0.2em] text-[#39E75F]">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#39E75F] shadow-[0_0_8px_#39E75F] animate-pulse motion-reduce:animate-none" />
+        <div className="relative z-10 flex flex-wrap items-center justify-between gap-3 border-b border-accent/15 bg-[#08100b]/90 px-5 py-2.5 backdrop-blur-md">
+          <div className="flex items-center gap-2 font-mono text-[10.5px] uppercase tracking-[0.2em] text-accent">
+            <span className="h-1.5 w-1.5 rounded-full bg-accent shadow-[0_0_8px_var(--accent-hex)] animate-pulse motion-reduce:animate-none" />
             <span>TRIOSCYBER // SECURITY OPERATIONS CENTER</span>
           </div>
           <div className="flex flex-wrap items-center gap-3 font-mono text-[10.5px] uppercase tracking-wider text-muted-foreground">
             <span className="inline-flex items-center gap-1.5 text-foreground/85">
-              <Monitor size={12} className="text-[#39E75F]/80" />
+              <Monitor size={12} className="text-accent/80" />
               <span>Virtual</span>
             </span>
             <span className="text-[#23382a]">|</span>
             <span className="inline-flex items-center gap-1.5 text-foreground/95">
-              <Calendar size={12} className="text-[#39E75F]/80" />
+              <Calendar size={12} className="text-accent/80" />
               <span>September 2026 – October 2026</span>
             </span>
           </div>
@@ -2191,7 +2080,7 @@ function InternshipExperience() {
             {/* PANEL 1 — Dedicated Pictorial SOC Workstation Visual */}
             <div
               data-reveal="left"
-              className="cyber-sheen group relative min-h-[220px] overflow-hidden rounded-xl border border-[#1d3124] bg-[#040906]"
+              className="cyber-sheen group relative min-h-[220px] overflow-hidden rounded-xl border border-accent/20 bg-[#040906]"
             >
               <img
                 src={socWorkstation}
@@ -2209,12 +2098,12 @@ function InternshipExperience() {
                 }}
               />
               {/* Top-left live indicator */}
-              <div className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full border border-[#39E75F]/45 bg-[#040a06]/85 px-2.5 py-0.5 font-mono text-[9.5px] uppercase tracking-wider text-[#39E75F] backdrop-blur-sm">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#39E75F] animate-pulse motion-reduce:animate-none" />
+              <div className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full border border-accent/45 bg-[#040a06]/85 px-2.5 py-0.5 font-mono text-[9.5px] uppercase tracking-wider text-accent backdrop-blur-sm">
+                <span className="h-1.5 w-1.5 rounded-full bg-accent animate-pulse motion-reduce:animate-none" />
                 <span>SOC WORKSTATION</span>
               </div>
               {/* Bottom visual caption */}
-              <div className="absolute inset-x-3 bottom-3 flex items-center justify-between gap-2 rounded-lg border border-[#39E75F]/25 bg-[#050c08]/88 px-3 py-2 backdrop-blur-md">
+              <div className="absolute inset-x-3 bottom-3 flex items-center justify-between gap-2 rounded-lg border border-accent/25 bg-[#050c08]/88 px-3 py-2 backdrop-blur-md">
                 <div>
                   <div className="font-mono text-[9px] uppercase tracking-[0.16em] text-[#929A96]">
                     Organization
@@ -2223,7 +2112,7 @@ function InternshipExperience() {
                     TriosCyber · Virtual
                   </div>
                 </div>
-                <span className="inline-flex items-center gap-1 rounded-md border border-[#39E75F]/40 bg-[#39E75F]/12 px-2 py-0.5 font-mono text-[9.5px] font-semibold uppercase text-[#39E75F]">
+                <span className="inline-flex items-center gap-1 rounded-md border border-accent/40 bg-accent/12 px-2 py-0.5 font-mono text-[9.5px] font-semibold uppercase text-accent">
                   <Check size={10} />
                   <span>Completed</span>
                 </span>
@@ -2233,11 +2122,11 @@ function InternshipExperience() {
             {/* PANEL 2 — Role Header + Pictorial 4-Stage Workflow Map */}
             <div
               data-reveal
-              className="flex flex-col justify-between gap-4 rounded-xl border border-[#1d3124] bg-[#060c08]/95 p-5"
+              className="flex flex-col justify-between gap-4 rounded-xl border border-accent/20 bg-[#060c08]/95 p-5"
             >
               <div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[#39E75F]/35 bg-[#39E75F]/10 px-2.5 py-0.5 font-mono text-[9.5px] uppercase tracking-[0.18em] text-[#39E75F]">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-accent/35 bg-accent/10 px-2.5 py-0.5 font-mono text-[9.5px] uppercase tracking-[0.18em] text-accent">
                     <Layers size={11} />
                     <span>Task-Based SOC Program</span>
                   </span>
@@ -2249,9 +2138,9 @@ function InternshipExperience() {
 
                 <div className="mt-3 flex flex-wrap items-baseline gap-x-3 gap-y-1">
                   <h3 className="font-display text-2xl font-bold tracking-tight text-[#F5F7F5] sm:text-3xl">
-                    SOC <span className="text-[#39E75F]">Intern</span>
+                    SOC <span className="text-accent">Intern</span>
                   </h3>
-                  <span className="font-mono text-xs text-[#39E75F]/90">
+                  <span className="font-mono text-xs text-accent/90">
                     TriosCyber · Virtual Internship
                   </span>
                 </div>
@@ -2263,7 +2152,7 @@ function InternshipExperience() {
 
               {/* Pictorial 2x2 Visual Node Grid for Core Domains */}
               <div>
-                <div className="mb-2.5 flex items-center justify-between gap-2 font-mono text-[10px] uppercase tracking-[0.2em] text-[#39E75F]/90">
+                <div className="mb-2.5 flex items-center justify-between gap-2 font-mono text-[10px] uppercase tracking-[0.2em] text-accent/90">
                   <span className="inline-flex items-center gap-1.5">
                     <Activity size={11} />
                     <span>SOC Operations Pipeline</span>
@@ -2300,14 +2189,14 @@ function InternshipExperience() {
                   ].map((node) => (
                     <div
                       key={node.step}
-                      className="cyber-sheen group flex items-center gap-2.5 rounded-xl border border-[#1a2c20] bg-[#0a130e]/90 p-2.5 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#39E75F]/55 hover:bg-[#0e1c14]"
+                      className="cyber-sheen group flex items-center gap-2.5 rounded-xl border border-[#1a2c20] bg-[#0a130e]/90 p-2.5 transition-all duration-200 hover:-translate-y-0.5 hover:border-accent/55 hover:bg-[#0e1c14]"
                     >
-                      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-[#39E75F]/30 bg-[#0f2116] text-[#39E75F] transition-transform duration-200 group-hover:scale-105">
+                      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-accent/30 bg-[#0f2116] text-accent transition-transform duration-200 group-hover:scale-105">
                         <node.Icon size={15} />
                       </span>
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5">
-                          <span className="font-mono text-[9px] text-[#39E75F]">{node.step}</span>
+                          <span className="font-mono text-[9px] text-accent">{node.step}</span>
                           <span className="font-display text-[11.5px] font-semibold leading-tight text-[#F5F7F5] xl:text-xs">
                             {node.label}
                           </span>
@@ -2325,11 +2214,11 @@ function InternshipExperience() {
             {/* PANEL 3 — Tools & Frameworks Stack */}
             <div
               data-reveal="right"
-              className="flex flex-col justify-between rounded-xl border border-[#1d3124] bg-[#060c08]/95 p-4"
+              className="flex flex-col justify-between rounded-xl border border-accent/20 bg-[#060c08]/95 p-4"
             >
               <div>
                 <div className="mb-3 flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 font-mono text-[10.5px] uppercase tracking-[0.2em] text-[#39E75F]">
+                  <div className="flex items-center gap-2 font-mono text-[10.5px] uppercase tracking-[0.2em] text-accent">
                     <Shield size={13} />
                     <span>Tools &amp; Frameworks</span>
                   </div>
@@ -2345,14 +2234,14 @@ function InternshipExperience() {
                       href={tool.href}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="cyber-btn group flex items-center justify-between gap-3 rounded-xl border border-[#19281e] bg-[#0a120d]/90 px-3 py-2.5 hover:border-[#39E75F]/55 hover:bg-[#0e1a13] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#39E75F]"
+                      className="cyber-btn group flex items-center justify-between gap-3 rounded-xl border border-[#19281e] bg-[#0a120d]/90 px-3 py-2.5 hover:border-accent/55 hover:bg-[#0e1a13] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-hex)]"
                     >
                       <div className="flex min-w-0 items-center gap-3">
                         <div className="flex h-9 w-[78px] shrink-0 items-center justify-center overflow-hidden rounded-lg border border-[#1d2e23] bg-[#040806] px-1.5">
                           {tool.logo}
                         </div>
                         <div className="min-w-0">
-                          <div className="font-display text-[13px] font-semibold text-[#F5F7F5] transition-colors group-hover:text-[#39E75F]">
+                          <div className="font-display text-[13px] font-semibold text-[#F5F7F5] transition-colors group-hover:text-accent">
                             {tool.name}
                           </div>
                           <div className="truncate font-mono text-[10px] text-slate-400">
@@ -2362,7 +2251,7 @@ function InternshipExperience() {
                       </div>
                       <ArrowUpRight
                         size={14}
-                        className="shrink-0 text-slate-500 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-[#39E75F]"
+                        className="shrink-0 text-slate-500 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-accent"
                       />
                     </a>
                   ))}
@@ -2376,23 +2265,23 @@ function InternshipExperience() {
           </div>
 
           {/* BOTTOM HORIZONTAL PICTORIAL STEPPER — SOC Activity Log */}
-          <div className="mt-4 rounded-xl border border-[#1d3124] bg-[#060c08]/95 px-4 py-3.5 sm:px-5">
+          <div className="mt-4 rounded-xl border border-accent/20 bg-[#060c08]/95 px-4 py-3.5 sm:px-5">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2 font-mono text-[10.5px] uppercase tracking-[0.2em] text-slate-200">
-                <Terminal size={13} className="text-[#39E75F]" />
+                <Terminal size={13} className="text-accent" />
                 <span>SOC Activity Log</span>
               </div>
-              <span className="inline-flex items-center gap-1 rounded-md border border-[#39E75F]/40 bg-[#39E75F]/10 px-2.5 py-0.5 font-mono text-[9.5px] font-semibold uppercase tracking-wider text-[#39E75F]">
+              <span className="inline-flex items-center gap-1 rounded-md border border-accent/40 bg-accent/10 px-2.5 py-0.5 font-mono text-[9.5px] font-semibold uppercase tracking-wider text-accent">
                 <Check size={10} />
                 <span>Program Completed</span>
               </span>
             </div>
 
             <div className="relative">
-              {/* Horizontal connector beam behind steps on desktop */}
+              {/* Horizontal connector beam + live telemetry packet on desktop */}
               <div
                 aria-hidden
-                className="pointer-events-none absolute left-6 right-6 top-3.5 hidden h-[2px] bg-[#39E75F]/20 lg:block"
+                className="pointer-events-none absolute left-6 right-6 top-3.5 hidden h-[2px] bg-accent/20 lg:block"
               />
               <motion.div
                 aria-hidden
@@ -2400,34 +2289,44 @@ function InternshipExperience() {
                 animate={{ scaleX: visible || reducedMotion ? 1 : 0.1 }}
                 transition={{ duration: reducedMotion ? 0 : 0.9, ease: [0.22, 1, 0.36, 1] }}
                 style={{ transformOrigin: "left" }}
-                className="pointer-events-none absolute left-6 right-6 top-3.5 hidden h-[2px] bg-gradient-to-r from-[#39E75F]/75 via-[#39E75F] to-[#39E75F] shadow-[0_0_8px_rgba(57,255,20,0.5)] lg:block"
-              />
+                className="pointer-events-none absolute left-6 right-6 top-3.5 hidden h-[2px] overflow-hidden bg-gradient-to-r from-accent/75 via-accent to-accent shadow-[0_0_8px_rgba(var(--accent-bright-rgb),0.5)] lg:block"
+              >
+                {!reducedMotion && <span className="soc-log-packet" />}
+              </motion.div>
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                {activityLog.map((entry) => (
-                  <div
+                {activityLog.map((entry, idx) => (
+                  <motion.div
                     key={entry.step}
-                    className="relative flex items-start gap-2.5 rounded-lg border border-[#16261b] bg-[#09110c]/90 p-2.5 lg:flex-col lg:gap-2 lg:border-transparent lg:bg-transparent lg:p-0"
+                    initial={reducedMotion ? false : { opacity: 0.4, y: 12 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true, amount: 0.2 }}
+                    transition={{
+                      duration: reducedMotion ? 0 : 0.42,
+                      delay: reducedMotion ? 0 : idx * 0.1,
+                      ease: [0.22, 1, 0.36, 1],
+                    }}
+                    className="group/step relative flex items-start gap-2.5 rounded-lg border border-accent/15 bg-[#09110c]/90 p-2.5 transition-all duration-300 hover:-translate-y-0.5 hover:border-accent/45 lg:flex-col lg:gap-2 lg:border-transparent lg:bg-transparent lg:p-0 lg:hover:border-transparent"
                   >
                     {entry.final ? (
-                      <span className="timeline-node-pulse relative z-10 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#39E75F] bg-[#39E75F] text-[#040805] shadow-[0_0_12px_rgba(57,255,20,0.75)]">
+                      <span className="timeline-node-pulse relative z-10 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-accent bg-accent text-[#040805] shadow-[0_0_12px_rgba(var(--accent-bright-rgb),0.75)] transition-transform duration-300 group-hover/step:scale-110">
                         <Check size={13} strokeWidth={3} />
                       </span>
                     ) : (
-                      <span className="relative z-10 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-[#39E75F] bg-[#060c08] font-mono text-[10px] font-bold text-[#39E75F]">
+                      <span className="relative z-10 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-accent bg-[#060c08] font-mono text-[10px] font-bold text-accent transition-all duration-300 group-hover/step:scale-110 group-hover/step:bg-accent/20 group-hover/step:shadow-[0_0_14px_rgba(var(--accent-rgb),0.55)]">
                         {entry.step}
                       </span>
                     )}
 
                     <div className="min-w-0">
-                      <div className="font-display text-xs font-semibold text-[#F5F7F5]">
+                      <div className="font-display text-xs font-semibold text-[#F5F7F5] transition-colors duration-200 group-hover/step:text-accent">
                         {entry.title}
                       </div>
                       <div className="font-mono text-[10px] text-slate-400">
                         {entry.detail}
                       </div>
                     </div>
-                  </div>
+                  </motion.div>
                 ))}
               </div>
             </div>
@@ -3214,8 +3113,8 @@ function Achievements() {
         onClick={() => goTo(index)}
         className={`group relative flex h-full cursor-pointer flex-col justify-between overflow-hidden rounded-2xl border p-6 transition-all duration-300 ${
           isActive
-            ? "border-[#39E75F]/80 bg-gradient-to-b from-[#0b1810] via-[#070f0a] to-[#050807] shadow-[0_18px_48px_-18px_rgba(57,231,95,0.4)] lg:-translate-y-1.5"
-            : "border-[#18261c] bg-gradient-to-b from-[#09110c]/90 to-[#050807] opacity-85 hover:-translate-y-1 hover:border-[#39E75F]/45 hover:opacity-100"
+            ? "border-accent/80 bg-gradient-to-b from-[#0b1810] via-[#070f0a] to-[#050807] shadow-[0_18px_48px_-18px_rgba(var(--accent-rgb),0.4)] lg:-translate-y-1.5"
+            : "border-accent/15 bg-gradient-to-b from-[#09110c]/90 to-[#050807] opacity-85 hover:-translate-y-1 hover:border-accent/45 hover:opacity-100"
         }`}
       >
         {/* Sliding Modern Highlight Frame across stationary 3 -> 1 -> 2 cards */}
@@ -3230,18 +3129,18 @@ function Achievements() {
                 damping: 30,
               }}
               aria-hidden
-              className="pointer-events-none absolute inset-0 rounded-2xl ring-1 ring-[#39E75F]/65"
+              className="pointer-events-none absolute inset-0 rounded-2xl ring-1 ring-[var(--accent-hex)]/65"
               style={{
-                boxShadow: "inset 0 1px 0 rgba(57, 231, 95, 0.25)",
+                boxShadow: "inset 0 1px 0 rgba(var(--accent-rgb), 0.25)",
               }}
             />
             <span
               aria-hidden
-              className="pointer-events-none absolute inset-x-8 top-0 h-[2px] rounded-full bg-gradient-to-r from-transparent via-[#39E75F] to-transparent"
+              className="pointer-events-none absolute inset-x-8 top-0 h-[2px] rounded-full bg-gradient-to-r from-transparent via-accent to-transparent"
             />
             <div
               aria-hidden
-              className="pointer-events-none absolute -top-20 left-1/2 h-40 w-64 -translate-x-1/2 rounded-full bg-[#39E75F]/15 blur-3xl"
+              className="pointer-events-none absolute -top-20 left-1/2 h-40 w-64 -translate-x-1/2 rounded-full bg-accent/15 blur-3xl"
             />
           </>
         )}
@@ -3253,8 +3152,8 @@ function Achievements() {
               <span
                 className={`relative grid h-12 w-12 shrink-0 place-items-center rounded-xl border transition-all duration-300 ${
                   isActive
-                    ? "border-[#39E75F]/60 bg-[#39E75F]/15 text-[#39E75F] shadow-[0_0_20px_-6px_rgba(57,231,95,0.65)]"
-                    : "border-[#1f3325] bg-[#0b150f] text-[#39E75F]/85 group-hover:border-[#39E75F]/45 group-hover:scale-105"
+                    ? "border-accent/60 bg-accent/15 text-accent shadow-[0_0_20px_-6px_rgba(var(--accent-rgb),0.65)]"
+                    : "border-accent/25 bg-[#0b150f] text-accent/85 group-hover:border-accent/45 group-hover:scale-105"
                 }`}
               >
                 <Icon size={21} />
@@ -3262,14 +3161,14 @@ function Achievements() {
 
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[#39E75F]/40 bg-[#39E75F]/10 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-[#39E75F]">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-accent/40 bg-accent/10 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-accent">
                     <Calendar size={10} />
                     <span>{item.year}</span>
                   </span>
                 </div>
                 <h3
                   className={`mt-2 font-display text-lg font-bold leading-snug sm:text-xl transition-colors ${
-                    isActive ? "text-[#39E75F]" : "text-[#F5F7F5] group-hover:text-[#39E75F]"
+                    isActive ? "text-accent" : "text-[#F5F7F5] group-hover:text-accent"
                   }`}
                 >
                   {item.award}
@@ -3280,7 +3179,7 @@ function Achievements() {
             <span
               className={`rounded-md border px-2 py-0.5 font-mono text-[11px] font-bold tracking-wider transition-colors ${
                 isActive
-                  ? "border-[#39E75F]/45 bg-[#39E75F]/10 text-[#39E75F]"
+                  ? "border-accent/45 bg-accent/10 text-accent"
                   : "border-[#1b2c20] bg-[#070c09] text-[#929A96]"
               }`}
             >
@@ -3289,7 +3188,7 @@ function Achievements() {
           </div>
 
           {/* Event & Institution Line */}
-          <div className="mt-4 flex items-center gap-2 border-l-2 border-[#39E75F]/65 pl-3 font-mono text-xs text-[#39E75F]/95">
+          <div className="mt-4 flex items-center gap-2 border-l-2 border-accent/65 pl-3 font-mono text-xs text-accent/95">
             <span>{item.event}</span>
             <span className="text-[#929A96]">·</span>
             <span className="text-[#D5DDD8]">{item.institution}</span>
@@ -3304,9 +3203,9 @@ function Achievements() {
         <div className="relative z-10 mt-6 flex items-center justify-between gap-2 border-t border-[#16231a] pt-3.5">
           <span className="inline-flex items-center gap-2 rounded-lg border border-[#1d3023] bg-[#060a07] px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.16em] text-[#D5DDD8]">
             {isProject ? (
-              <Code2 size={12} className="text-[#39E75F]" />
+              <Code2 size={12} className="text-accent" />
             ) : (
-              <Monitor size={12} className="text-[#39E75F]" />
+              <Monitor size={12} className="text-accent" />
             )}
             <span>{item.badge}</span>
           </span>
@@ -3316,12 +3215,12 @@ function Achievements() {
               href="#work"
               onClick={(e) => e.stopPropagation()}
               aria-label={`View ${item.badge} in Projects`}
-              className="grid h-8 w-8 place-items-center rounded-lg border border-transparent text-[#929A96] transition-all hover:border-[#39E75F]/40 hover:bg-[#39E75F]/10 hover:text-[#39E75F]"
+              className="grid h-8 w-8 place-items-center rounded-lg border border-transparent text-[#929A96] transition-all hover:border-accent/40 hover:bg-accent/10 hover:text-accent"
             >
               <ArrowUpRight size={14} />
             </a>
           ) : (
-            <span aria-hidden className="grid h-8 w-8 place-items-center text-[#39E75F]/75">
+            <span aria-hidden className="grid h-8 w-8 place-items-center text-accent/75">
               <CheckCircle2 size={15} />
             </span>
           )}
@@ -3339,10 +3238,10 @@ function Achievements() {
         <div className="mb-10">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-3.5">
-              <span className="grid h-9 w-9 place-items-center rounded-lg border border-[#39E75F]/35 bg-[#39E75F]/10 text-[#39E75F]">
+              <span className="grid h-9 w-9 place-items-center rounded-lg border border-accent/35 bg-accent/10 text-accent">
                 <Trophy size={18} />
               </span>
-              <span className="font-mono text-2xl font-bold tracking-tight text-[#39E75F] sm:text-3xl">
+              <span className="font-mono text-2xl font-bold tracking-tight text-accent sm:text-3xl">
                 06
               </span>
               <div>
@@ -3357,11 +3256,11 @@ function Achievements() {
 
             <div aria-hidden className="hidden items-center gap-1 sm:flex">
               {[...Array(5)].map((_, i) => (
-                <span key={i} className="h-3 w-1.5 -skew-x-12 rounded-[1px] bg-[#39E75F]/70" />
+                <span key={i} className="h-3 w-1.5 -skew-x-12 rounded-[1px] bg-accent/70" />
               ))}
             </div>
           </div>
-          <div className="mt-3 h-[1px] w-full bg-gradient-to-r from-[#39E75F]/75 via-[#39E75F]/20 to-[#18221b]" />
+          <div className="mt-3 h-[1px] w-full bg-gradient-to-r from-accent/75 via-accent/20 to-[#18221b]" />
         </div>
 
         {/* Fixed-Order 3 -> 1 -> 2 Modern Achievement Cards (no swapping animations) */}
@@ -3381,14 +3280,14 @@ function Achievements() {
           }}
           onTouchStart={handleTouchStart}
           onTouchEnd={handleTouchEnd}
-          className="relative outline-none focus-visible:ring-2 focus-visible:ring-[#39E75F]/60 rounded-2xl"
+          className="relative outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-hex)]/60 rounded-2xl"
         >
           <div className="flex items-center gap-3 sm:gap-4">
             <button
               type="button"
               onClick={prev}
               aria-label="Previous achievement"
-              className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-[#1d2e23] bg-[#080f0b] text-[#929A96] transition-all hover:border-[#39E75F]/60 hover:bg-[#39E75F]/10 hover:text-[#39E75F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#39E75F]"
+              className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-[#1d2e23] bg-[#080f0b] text-[#929A96] transition-all hover:border-accent/60 hover:bg-accent/10 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-hex)]"
             >
               <ChevronLeft size={16} />
             </button>
@@ -3426,7 +3325,7 @@ function Achievements() {
               type="button"
               onClick={next}
               aria-label="Next achievement"
-              className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-[#1d2e23] bg-[#080f0b] text-[#929A96] transition-all hover:border-[#39E75F]/60 hover:bg-[#39E75F]/10 hover:text-[#39E75F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#39E75F]"
+              className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-[#1d2e23] bg-[#080f0b] text-[#929A96] transition-all hover:border-accent/60 hover:bg-accent/10 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-hex)]"
             >
               <ChevronRight size={16} />
             </button>
@@ -3443,10 +3342,10 @@ function Achievements() {
                   onClick={() => goTo(idx)}
                   aria-label={`Show achievement ${item.id}: ${item.award}`}
                   aria-current={active ? "true" : undefined}
-                  className={`h-2 rounded-full transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#39E75F] ${
+                  className={`h-2 rounded-full transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-hex)] ${
                     active
-                      ? "w-6 bg-[#39E75F] shadow-[0_0_10px_#39E75F]"
-                      : "w-2 bg-[#233829] hover:bg-[#39E75F]/55"
+                      ? "w-6 bg-accent shadow-[0_0_10px_var(--accent-hex)]"
+                      : "w-2 bg-[#233829] hover:bg-accent/55"
                   }`}
                 />
               );
@@ -3504,6 +3403,7 @@ const ONGOING: OngoingSystem[] = [
 ];
 
 function Research() {
+  const { palette } = useTheme();
   const sectionRef = useRef<HTMLDivElement>(null);
   const inView = useInView(sectionRef, { once: true });
   const [reducedMotion, setReducedMotion] = useState(false);
@@ -3529,9 +3429,9 @@ function Research() {
       >
         <defs>
           <linearGradient id="researchWaveGrad" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stopColor="#39E75F" stopOpacity="0.05" />
-            <stop offset="50%" stopColor="#39E75F" stopOpacity="0.55" />
-            <stop offset="100%" stopColor="#39E75F" stopOpacity="0.08" />
+            <stop offset="0%" stopColor="var(--accent-hex)" stopOpacity="0.05" />
+            <stop offset="50%" stopColor="var(--accent-hex)" stopOpacity="0.55" />
+            <stop offset="100%" stopColor="var(--accent-hex)" stopOpacity="0.08" />
           </linearGradient>
         </defs>
         <path
@@ -3553,10 +3453,10 @@ function Research() {
         <div className="mb-8">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-3.5">
-              <span className="grid h-9 w-9 place-items-center rounded-lg border border-[#39E75F]/45 bg-[#39E75F]/10 text-[#39E75F] shadow-[0_0_16px_-4px_rgba(57,231,95,0.45)]">
+              <span className="grid h-9 w-9 place-items-center rounded-lg border border-accent/45 bg-accent/10 text-accent shadow-[0_0_16px_-4px_rgba(var(--accent-rgb),0.45)]">
                 <BookOpen size={18} />
               </span>
-              <span className="font-mono text-2xl font-bold tracking-tight text-[#39E75F] sm:text-3xl">
+              <span className="font-mono text-2xl font-bold tracking-tight text-accent sm:text-3xl">
                 07
               </span>
               <div>
@@ -3571,11 +3471,11 @@ function Research() {
 
             <div aria-hidden className="hidden items-center gap-1 sm:flex">
               {[...Array(5)].map((_, i) => (
-                <span key={i} className="h-3 w-1.5 -skew-x-12 rounded-[1px] bg-[#39E75F]/80" />
+                <span key={i} className="h-3 w-1.5 -skew-x-12 rounded-[1px] bg-accent/80" />
               ))}
             </div>
           </div>
-          <div className="mt-3 h-[1px] w-full bg-gradient-to-r from-[#39E75F]/85 via-[#39E75F]/35 to-[#18221b]" />
+          <div className="mt-3 h-[1px] w-full bg-gradient-to-r from-accent/85 via-accent/35 to-[#18221b]" />
         </div>
 
         {/* Main Featured Research Card */}
@@ -3587,8 +3487,8 @@ function Research() {
           <StarBorder
             as="div"
             card
-            color="#39E75F"
-            trailColor="#7DFF9B"
+            color={palette.hex}
+            trailColor={palette.soft}
             duration={5.5}
             thickness={1.3}
             radius={16}
@@ -3598,18 +3498,18 @@ function Research() {
             hover="lap"
             clickPulse={false}
             backgroundColor="rgba(7, 14, 10, 0.95)"
-            borderColor="rgba(57, 231, 95, 0.45)"
-            className="group rounded-2xl shadow-[0_0_45px_-18px_rgba(57,231,95,0.4)]"
+            borderColor={`rgba(${palette.rgb}, 0.45)`}
+            className="group rounded-2xl shadow-[0_0_45px_-18px_rgba(var(--accent-rgb),0.4)]"
           >
           <div className="relative overflow-hidden rounded-2xl">
             {/* Subtle top-edge neon beam */}
             <div
               aria-hidden
-              className="pointer-events-none absolute inset-x-12 top-0 h-[1px] bg-gradient-to-r from-transparent via-[#39E75F] to-transparent opacity-80"
+              className="pointer-events-none absolute inset-x-12 top-0 h-[1px] bg-gradient-to-r from-transparent via-accent to-transparent opacity-80"
             />
             <div
               aria-hidden
-              className="pointer-events-none absolute -top-20 -left-16 h-64 w-64 rounded-full bg-[#39E75F]/15 blur-3xl"
+              className="pointer-events-none absolute -top-20 -left-16 h-64 w-64 rounded-full bg-accent/15 blur-3xl"
             />
 
             <div className="grid grid-cols-1 lg:grid-cols-[0.42fr_1fr]">
@@ -3618,13 +3518,13 @@ function Research() {
                 <div aria-hidden className="pointer-events-none absolute inset-0 grid-bg opacity-35" />
                 <div
                   aria-hidden
-                  className="pointer-events-none absolute h-44 w-44 rounded-full bg-[#39E75F]/18 blur-2xl"
+                  className="pointer-events-none absolute h-44 w-44 rounded-full bg-accent/18 blur-2xl"
                 />
 
                 {/* Slanted neon divider edge on desktop */}
                 <div
                   aria-hidden
-                  className="pointer-events-none absolute inset-y-0 right-0 hidden w-[1px] origin-center -skew-x-[11deg] bg-gradient-to-b from-[#39E75F]/20 via-[#39E75F]/75 to-[#39E75F]/20 lg:block"
+                  className="pointer-events-none absolute inset-y-0 right-0 hidden w-[1px] origin-center -skew-x-[11deg] bg-gradient-to-b from-accent/20 via-accent/75 to-accent/20 lg:block"
                 />
 
                 {/* Orbital dashed arc + pulsing circular holo base */}
@@ -3640,7 +3540,7 @@ function Research() {
                     rx="96"
                     ry="54"
                     transform="rotate(-14 120 110)"
-                    stroke="#39E75F"
+                    stroke="var(--accent-hex)"
                     strokeOpacity="0.48"
                     strokeWidth="1.15"
                     strokeDasharray="5 5"
@@ -3651,7 +3551,7 @@ function Research() {
                     cy="185"
                     rx="74"
                     ry="14"
-                    stroke="#39E75F"
+                    stroke="var(--accent-hex)"
                     strokeOpacity="0.48"
                     strokeWidth="1.2"
                   />
@@ -3660,7 +3560,7 @@ function Research() {
                     cy="185"
                     rx="52"
                     ry="9"
-                    stroke="#39E75F"
+                    stroke="var(--accent-hex)"
                     strokeOpacity="0.72"
                     strokeWidth="1.1"
                     strokeDasharray="4 4"
@@ -3670,57 +3570,53 @@ function Research() {
 
                 {/* Smartphone frame with CSS levitation, screen scan sweep, shield pulse & floating nodes */}
                 <div className="relative z-10 flex items-center justify-center">
-                  <div className="phone-levitate relative flex h-44 w-24 flex-col items-center justify-center overflow-hidden rounded-[18px] border-2 border-[#39E75F]/85 bg-gradient-to-b from-[#0b1b11] via-[#06110a] to-[#040906] shadow-[0_0_32px_-6px_rgba(57,231,95,0.6)] transition-transform duration-500">
+                  <div className="phone-levitate relative flex h-44 w-24 flex-col items-center justify-center overflow-hidden rounded-[18px] border-2 border-accent/85 bg-gradient-to-b from-[#0b1b11] via-[#06110a] to-[#040906] shadow-[0_0_32px_-6px_rgba(var(--accent-rgb),0.6)] transition-transform duration-500">
                     {/* Subtle internal cyber grid */}
                     <div aria-hidden className="pointer-events-none absolute inset-0 grid-bg opacity-35" />
 
                     {/* Animated vertical security scan beam */}
                     <div
                       aria-hidden
-                      className="phone-scan pointer-events-none absolute inset-x-0 h-8 bg-gradient-to-b from-transparent via-[#39E75F]/30 to-[#39E75F]/60"
+                      className="phone-scan pointer-events-none absolute inset-x-0 h-8 bg-gradient-to-b from-transparent via-accent/30 to-accent/60"
                     />
 
                     {/* Top earpiece notch + live LED dot */}
                     <div className="absolute top-2 flex items-center gap-1">
-                      <span className="h-1 w-6 rounded-full bg-[#39E75F]/50" />
-                      <span className="h-1 w-1 rounded-full bg-[#39E75F] animate-pulse motion-reduce:animate-none" />
+                      <span className="h-1 w-6 rounded-full bg-accent/50" />
+                      <span className="h-1 w-1 rounded-full bg-accent animate-pulse motion-reduce:animate-none" />
                     </div>
 
-                    {/* Pulsing zero-trust protection ripple around Shield + Lock */}
-                    <div className="relative grid h-14 w-12 place-items-center">
-                      <span
-                        aria-hidden
-                        className="phone-pulse pointer-events-none absolute h-11 w-11 rounded-full border border-[#39E75F]/80"
-                      />
-                      <div className="relative grid place-items-center">
-                        <Shield
-                          size={44}
-                          className="text-[#39E75F] drop-shadow-[0_0_12px_rgba(57,231,95,0.8)]"
-                          fill="rgba(57,231,95,0.18)"
-                        />
-                        <Lock size={16} className="absolute text-[#F5F7F5]" />
+                    {/* Clean minimal DPC // TEE status readout inside phone */}
+                    <div className="relative z-10 flex flex-col items-center gap-2 px-2 text-center">
+                      <span className="inline-flex items-center gap-1 rounded-full border border-accent/45 bg-accent/10 px-2 py-0.5 font-mono text-[7.5px] uppercase tracking-[0.18em] text-accent">
+                        <span className="h-1 w-1 rounded-full bg-accent animate-pulse motion-reduce:animate-none" />
+                        ZERO-TRUST
+                      </span>
+                      <span className="font-mono text-[8.5px] font-semibold uppercase tracking-[0.22em] text-accent/90">
+                        DPC // TEE
+                      </span>
+                      <div className="flex items-center gap-1" aria-hidden>
+                        <span className="h-0.5 w-3 rounded-full bg-accent/65" />
+                        <span className="h-0.5 w-5 rounded-full bg-accent/40" />
+                        <span className="h-0.5 w-2 rounded-full bg-accent/65" />
                       </div>
                     </div>
-
-                    <span className="relative z-10 mt-1 font-mono text-[8px] uppercase tracking-[0.2em] text-[#39E75F]/85">
-                      DPC // TEE
-                    </span>
                   </div>
 
                   {/* Floating Badge Left: Android */}
-                  <div className="phone-badge-a absolute -left-14 top-12 grid h-11 w-11 place-items-center rounded-xl border border-[#39E75F]/50 bg-[#09150d]/95 text-[#39E75F] shadow-[0_0_22px_-6px_rgba(57,231,95,0.55)] backdrop-blur-sm transition-colors duration-300 group-hover:border-[#39E75F]">
+                  <div className="phone-badge-a absolute -left-14 top-12 grid h-11 w-11 place-items-center rounded-xl border border-accent/50 bg-[#09150d]/95 text-accent shadow-[0_0_22px_-6px_rgba(var(--accent-rgb),0.55)] backdrop-blur-sm transition-colors duration-300 group-hover:border-accent">
                     <svg viewBox="0 0 24 24" className="h-5 w-5 fill-current" aria-hidden>
                       <path d="M17.6 9.48l1.84-3.18c.16-.31.04-.69-.26-.85-.29-.15-.65-.06-.83.22l-1.88 3.24a11.43 11.43 0 0 0-8.94 0L5.65 5.67c-.19-.28-.54-.37-.83-.22-.3.16-.42.54-.26.85l1.84 3.18C4.88 10.97 3.84 12.84 3.6 15h16.8c-.24-2.16-1.28-4.03-2.8-5.52zM9 12.75a.75.75 0 1 1 0-1.5.75.75 0 0 1 0 1.5zm6 0a.75.75 0 1 1 0-1.5.75.75 0 0 1 0 1.5z" />
                     </svg>
                   </div>
 
                   {/* Floating Badge Top-Right: TEE Chip */}
-                  <div className="phone-badge-b absolute -right-14 top-3 grid h-11 w-11 place-items-center rounded-xl border border-[#39E75F]/50 bg-[#09150d]/95 text-[#39E75F] shadow-[0_0_22px_-6px_rgba(57,231,95,0.55)] backdrop-blur-sm transition-colors duration-300 group-hover:border-[#39E75F]">
+                  <div className="phone-badge-b absolute -right-14 top-3 grid h-11 w-11 place-items-center rounded-xl border border-accent/50 bg-[#09150d]/95 text-accent shadow-[0_0_22px_-6px_rgba(var(--accent-rgb),0.55)] backdrop-blur-sm transition-colors duration-300 group-hover:border-accent">
                     <Cpu size={19} />
                   </div>
 
                   {/* Floating Badge Bottom-Right: Isolated Storage */}
-                  <div className="phone-badge-a absolute -right-12 bottom-3 grid h-10 w-10 place-items-center rounded-xl border border-[#39E75F]/50 bg-[#09150d]/95 text-[#39E75F] shadow-[0_0_22px_-6px_rgba(57,231,95,0.55)] backdrop-blur-sm transition-colors duration-300 group-hover:border-[#39E75F]">
+                  <div className="phone-badge-a absolute -right-12 bottom-3 grid h-10 w-10 place-items-center rounded-xl border border-accent/50 bg-[#09150d]/95 text-accent shadow-[0_0_22px_-6px_rgba(var(--accent-rgb),0.55)] backdrop-blur-sm transition-colors duration-300 group-hover:border-accent">
                     <Folder size={17} />
                   </div>
                 </div>
@@ -3731,7 +3627,7 @@ function Research() {
                 <div>
                   {/* Conference + Date header */}
                   <div className="flex flex-wrap items-center justify-between gap-3">
-                    <span className="inline-flex items-center gap-2 rounded-full border border-[#39E75F]/50 bg-[#39E75F]/10 px-3.5 py-1 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[#39E75F]">
+                    <span className="inline-flex items-center gap-2 rounded-full border border-accent/50 bg-accent/10 px-3.5 py-1 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-accent">
                       <GraduationCap size={14} />
                       <span>
                         {RESEARCH_PAPER.conference} • PAPER ID: {RESEARCH_PAPER.paperId}
@@ -3739,14 +3635,14 @@ function Research() {
                     </span>
 
                     <span className="inline-flex items-center gap-2 font-mono text-xs text-[#D5DDD8]">
-                      <Calendar size={13} className="text-[#39E75F]" />
+                      <Calendar size={13} className="text-accent" />
                       <span>{RESEARCH_PAPER.date}</span>
                     </span>
                   </div>
 
                   {/* Title with neon-green accent left bar */}
                   <div className="mt-5 flex items-stretch gap-4">
-                    <div aria-hidden className="w-1 shrink-0 rounded-full bg-[#39E75F] shadow-[0_0_12px_rgba(57,231,95,0.75)]" />
+                    <div aria-hidden className="w-1 shrink-0 rounded-full bg-accent shadow-[0_0_12px_rgba(var(--accent-rgb),0.75)]" />
                     <h3 className="font-display text-xl font-bold leading-snug text-[#F5F7F5] sm:text-2xl md:text-[26px]">
                       {RESEARCH_PAPER.title}
                     </h3>
@@ -3761,7 +3657,7 @@ function Research() {
                 {/* Bottom 3-Column Metadata Strip: Institution | Track | Venue */}
                 <div className="mt-6 grid grid-cols-1 gap-4 border-t border-[#18281d] pt-4 sm:grid-cols-3 sm:gap-0 sm:divide-x sm:divide-[#18281d]">
                   <div className="flex items-start gap-2.5 sm:pr-4">
-                    <GraduationCap size={16} className="mt-0.5 shrink-0 text-[#39E75F]" />
+                    <GraduationCap size={16} className="mt-0.5 shrink-0 text-accent" />
                     <div className="min-w-0">
                       <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#929A96]">
                         Institution
@@ -3773,7 +3669,7 @@ function Research() {
                   </div>
 
                   <div className="flex items-start gap-2.5 sm:px-4">
-                    <Layers size={16} className="mt-0.5 shrink-0 text-[#39E75F]" />
+                    <Layers size={16} className="mt-0.5 shrink-0 text-accent" />
                     <div className="min-w-0">
                       <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#929A96]">
                         Track
@@ -3785,7 +3681,7 @@ function Research() {
                   </div>
 
                   <div className="flex items-start gap-2.5 sm:pl-4">
-                    <MapPin size={16} className="mt-0.5 shrink-0 text-[#39E75F]" />
+                    <MapPin size={16} className="mt-0.5 shrink-0 text-accent" />
                     <div className="min-w-0">
                       <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#929A96]">
                         Venue
@@ -3807,7 +3703,7 @@ function Research() {
           <div className="mb-8">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div className="flex items-center gap-3.5">
-                <span className="grid h-9 w-9 place-items-center rounded-lg border border-[#39E75F]/35 bg-[#39E75F]/10 text-[#39E75F]">
+                <span className="grid h-9 w-9 place-items-center rounded-lg border border-accent/35 bg-accent/10 text-accent">
                   <Layers size={18} />
                 </span>
                 <div>
@@ -3822,18 +3718,18 @@ function Research() {
 
               <div aria-hidden className="hidden items-center gap-1 sm:flex">
                 {[...Array(5)].map((_, i) => (
-                  <span key={i} className="h-3 w-1.5 -skew-x-12 rounded-[1px] bg-[#39E75F]/70" />
+                  <span key={i} className="h-3 w-1.5 -skew-x-12 rounded-[1px] bg-accent/70" />
                 ))}
               </div>
             </div>
-            <div className="mt-3 h-[1px] w-full bg-gradient-to-r from-[#39E75F]/75 via-[#39E75F]/20 to-[#18221b]" />
+            <div className="mt-3 h-[1px] w-full bg-gradient-to-r from-accent/75 via-accent/20 to-[#18221b]" />
           </div>
 
           <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
             {ONGOING.map((sys) => (
               <div
                 key={sys.name}
-                className="group relative flex flex-col overflow-hidden rounded-2xl border border-[#39E75F]/35 bg-[#080f0b]/95 transition-all duration-300 hover:-translate-y-1 hover:border-[#39E75F]/80 hover:shadow-[0_0_32px_-12px_rgba(57,231,95,0.4)] sm:flex-row"
+                className="group relative flex flex-col overflow-hidden rounded-2xl border border-accent/35 bg-[#080f0b]/95 transition-all duration-300 hover:-translate-y-1 hover:border-accent/80 hover:shadow-[0_0_32px_-12px_rgba(var(--accent-rgb),0.4)] sm:flex-row"
               >
                 {/* Left Existing Visual Screenshot */}
                 <div className="relative h-48 w-full shrink-0 overflow-hidden bg-[#040706] sm:h-auto sm:w-[40%]">
@@ -3858,7 +3754,7 @@ function Research() {
                 <div className="relative flex min-w-0 flex-1 flex-col justify-between p-6">
                   <div>
                     <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center rounded-full border border-[#39E75F]/45 bg-[#39E75F]/10 px-3 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-[#39E75F]">
+                      <span className="inline-flex items-center rounded-full border border-accent/45 bg-accent/10 px-3 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-accent">
                         {sys.status}
                       </span>
                       <span className="font-mono text-xs font-semibold text-[#929A96]">
@@ -3866,7 +3762,7 @@ function Research() {
                       </span>
                     </div>
 
-                    <h4 className="mt-4 font-display text-2xl font-bold text-[#F5F7F5] transition-colors group-hover:text-[#39E75F]">
+                    <h4 className="mt-4 font-display text-2xl font-bold text-[#F5F7F5] transition-colors group-hover:text-accent">
                       {sys.name}
                     </h4>
 
@@ -3885,7 +3781,7 @@ function Research() {
                     <a
                       href={sys.href}
                       aria-label={`Explore ${sys.name} in Projects`}
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#213527] bg-[#060a07] text-[#39E75F] transition-all hover:border-[#39E75F] hover:bg-[#39E75F]/15"
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-accent/25 bg-[#060a07] text-accent transition-all hover:border-accent hover:bg-accent/15"
                     >
                       <ArrowUpRight size={15} />
                     </a>
@@ -3945,6 +3841,16 @@ const TIMELINE = [
 
 function Journey() {
   const ref = useRef<HTMLDivElement>(null);
+  const [reducedMotion, setReducedMotion] = useState(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const sync = () => setReducedMotion(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
+
   const { scrollYProgress } = useScroll({
     target: ref,
     offset: ["start end", "end start"],
@@ -3959,54 +3865,75 @@ function Journey() {
         <div className="relative mx-auto max-w-4xl pl-12 md:pl-24">
           <div className="absolute left-4 top-0 bottom-0 w-px bg-border md:left-10" />
           <motion.div
-            style={{ height: lineHeight }}
+            style={{ height: reducedMotion ? "100%" : lineHeight }}
             className="absolute left-4 top-0 w-px md:left-10"
           >
-            <div className="h-full w-full" style={{ background: "var(--accent)" }} />
+            <div className="relative h-full w-full shadow-[0_0_12px_var(--accent-hex)]" style={{ background: "var(--accent)" }}>
+              {!reducedMotion && (
+                <span
+                  aria-hidden
+                  className="absolute -bottom-1 left-1/2 h-2.5 w-2.5 -translate-x-1/2 rounded-full bg-accent shadow-[0_0_14px_3px_rgba(var(--accent-bright-rgb),0.9)]"
+                />
+              )}
+            </div>
           </motion.div>
 
           {TIMELINE.map((block, bIdx) => (
-            <div
+            <motion.div
               key={block.year}
-              data-reveal="left"
-              style={{ transformStyle: "preserve-3d", ["--reveal-delay" as string]: `${bIdx * 60}ms` }}
+              initial={reducedMotion ? false : { opacity: 0.35, x: -22 }}
+              whileInView={{ opacity: 1, x: 0 }}
+              viewport={{ once: true, amount: 0.12 }}
+              transition={{
+                duration: reducedMotion ? 0 : 0.48,
+                delay: reducedMotion ? 0 : bIdx * 0.05,
+                ease: [0.22, 1, 0.36, 1],
+              }}
               className="mb-16"
             >
-              <div className="relative mb-8">
+              <div className="group/year relative mb-8">
                 <span
-                  className="timeline-node-pulse absolute -left-12 top-2 h-3 w-3 rounded-full ring-4 md:-left-24"
+                  className="timeline-node-pulse absolute -left-12 top-2 h-3 w-3 rounded-full ring-4 transition-transform duration-300 group-hover/year:scale-125 md:-left-24"
                   style={{
                     background: "var(--accent)",
-                    boxShadow: "0 0 0 6px var(--background)",
+                    boxShadow: "0 0 0 6px var(--background), 0 0 14px var(--accent-hex)",
                   }}
                 />
                 <h3
-                  className="font-display text-6xl font-bold tracking-tight text-accent md:text-8xl"
+                  className="font-display text-6xl font-bold tracking-tight text-accent transition-transform duration-300 group-hover/year:translate-x-1.5 md:text-8xl"
                 >
                   {block.year}
                 </h3>
               </div>
 
               <div className="space-y-6">
-                {block.items.map((item) => (
-                  <div
+                {block.items.map((item, iIdx) => (
+                  <motion.div
                     key={item}
+                    initial={reducedMotion ? false : { opacity: 0.4, y: 12 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true, amount: 0.15 }}
+                    transition={{
+                      duration: reducedMotion ? 0 : 0.4,
+                      delay: reducedMotion ? 0 : iIdx * 0.06,
+                      ease: [0.22, 1, 0.36, 1],
+                    }}
                     className="group relative"
                   >
-                    <span className="absolute -left-11 top-3 h-px w-6 bg-border transition-colors group-hover:bg-accent md:-left-[5.5rem] md:w-14" />
-                    <div className="flex items-baseline justify-between border-b border-border py-3 transition-colors group-hover:border-accent">
-                      <span className="font-display text-lg tracking-tight md:text-2xl">
+                    <span className="absolute -left-11 top-3 h-px w-6 bg-border transition-all duration-300 group-hover:w-8 group-hover:bg-accent group-hover:shadow-[0_0_8px_var(--accent-hex)] md:-left-[5.5rem] md:w-14 md:group-hover:w-16" />
+                    <div className="flex items-baseline justify-between gap-4 border-b border-border py-3 transition-all duration-300 group-hover:translate-x-1.5 group-hover:border-accent">
+                      <span className="font-display text-lg tracking-tight transition-colors duration-200 group-hover:text-foreground md:text-2xl">
                         {item}
                       </span>
                       <ArrowUpRight
                         size={16}
-                        className="text-muted-foreground transition-all group-hover:-translate-y-1 group-hover:translate-x-1 group-hover:text-accent"
+                        className="shrink-0 text-muted-foreground transition-all duration-300 group-hover:-translate-y-1 group-hover:translate-x-1 group-hover:text-accent"
                       />
                     </div>
-                  </div>
+                  </motion.div>
                 ))}
               </div>
-            </div>
+            </motion.div>
           ))}
         </div>
       </div>
@@ -4185,8 +4112,16 @@ const WORLD_STATIC_SVG_DOTS = (() => {
 })();
 
 function CyberGlobeVisual() {
+  const { palette } = useTheme();
+  const paletteRef = useRef(palette);
+  paletteRef.current = palette;
+  const drawOnceRef = useRef<(() => void) | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [canvasReady, setCanvasReady] = useState(false);
+
+  useEffect(() => {
+    drawOnceRef.current?.();
+  }, [palette]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -4215,7 +4150,17 @@ function CyberGlobeVisual() {
     let raf = 0;
     let isVisible = false;
 
+    const hexToRgb = (hex: string) => {
+      const clean = hex.replace("#", "");
+      const num = parseInt(clean.length === 3 ? clean.replace(/(.)/g, "$1$1") : clean, 16);
+      return `${(num >> 16) & 255}, ${(num >> 8) & 255}, ${num & 255}`;
+    };
+
     const draw = (now: number) => {
+      const p = paletteRef.current;
+      const rgb = p.rgb;
+      const softRgb = hexToRgb(p.soft);
+      const baseRgb = hexToRgb(p.base);
       const elapsed = Math.max(0, now - startTime);
       const angle = reduced ? -0.35 : -0.35 + (elapsed / revDurationMs) * Math.PI * 2;
       ctx.clearRect(0, 0, size, size);
@@ -4225,27 +4170,27 @@ function CyberGlobeVisual() {
 
       // Ambient sphere aura
       const aura = ctx.createRadialGradient(cx, cy, r * 0.25, cx, cy, r * 1.24);
-      aura.addColorStop(0, "rgba(57, 231, 95, 0.28)");
-      aura.addColorStop(0.68, "rgba(57, 231, 95, 0.12)");
+      aura.addColorStop(0, `rgba(${rgb}, 0.28)`);
+      aura.addColorStop(0.68, `rgba(${rgb}, 0.12)`);
       aura.addColorStop(1, "rgba(3, 8, 6, 0)");
       ctx.fillStyle = aura;
       ctx.beginPath();
       ctx.arc(cx, cy, r * 1.24, 0, Math.PI * 2);
       ctx.fill();
 
-      // Dark translucent core + bright emerald limb glow
+      // Dark translucent core + bright accent limb glow
       const core = ctx.createRadialGradient(cx - r * 0.22, cy - r * 0.22, r * 0.08, cx, cy, r);
-      core.addColorStop(0, "rgba(20, 66, 34, 0.78)");
-      core.addColorStop(0.7, "rgba(4, 16, 9, 0.88)");
-      core.addColorStop(0.95, "rgba(57, 231, 95, 0.42)");
-      core.addColorStop(1, "rgba(57, 231, 95, 0.68)");
+      core.addColorStop(0, `rgba(${baseRgb}, 0.82)`);
+      core.addColorStop(0.7, "rgba(4, 12, 16, 0.88)");
+      core.addColorStop(0.95, `rgba(${rgb}, 0.42)`);
+      core.addColorStop(1, `rgba(${rgb}, 0.68)`);
       ctx.fillStyle = core;
       ctx.beginPath();
       ctx.arc(cx, cy, r, 0, Math.PI * 2);
       ctx.fill();
 
       // Crisp wireframe latitude & longitude ellipses
-      ctx.strokeStyle = "rgba(57, 231, 95, 0.28)";
+      ctx.strokeStyle = `rgba(${rgb}, 0.28)`;
       ctx.lineWidth = 0.9;
       for (const latDeg of [-50, -25, 0, 25, 50]) {
         const phi = (latDeg * Math.PI) / 180;
@@ -4264,13 +4209,13 @@ function CyberGlobeVisual() {
       }
 
       // Luminous outer globe rim (compositor-fast glow without software shadowBlur)
-      ctx.strokeStyle = "rgba(57, 231, 95, 0.22)";
+      ctx.strokeStyle = `rgba(${rgb}, 0.22)`;
       ctx.lineWidth = 5;
       ctx.beginPath();
       ctx.arc(cx, cy, r, 0, Math.PI * 2);
       ctx.stroke();
 
-      ctx.strokeStyle = "rgba(88, 255, 128, 0.92)";
+      ctx.strokeStyle = `rgba(${softRgb}, 0.92)`;
       ctx.lineWidth = 1.8;
       ctx.beginPath();
       ctx.arc(cx, cy, r, 0, Math.PI * 2);
@@ -4294,12 +4239,12 @@ function CyberGlobeVisual() {
         if (d.land) {
           const alpha = Math.max(0.32, Math.min(1, 0.36 + depth * 0.64));
           const dotR = 1.25 + depth * 1.15;
-          ctx.fillStyle = `rgba(116, 255, 148, ${alpha.toFixed(2)})`;
+          ctx.fillStyle = `rgba(${softRgb}, ${alpha.toFixed(2)})`;
           ctx.beginPath();
           ctx.arc(px, py, dotR, 0, Math.PI * 2);
           ctx.fill();
         } else {
-          ctx.fillStyle = `rgba(57, 231, 95, ${(0.12 + depth * 0.14).toFixed(2)})`;
+          ctx.fillStyle = `rgba(${rgb}, ${(0.12 + depth * 0.14).toFixed(2)})`;
           ctx.beginPath();
           ctx.arc(px, py, 0.7, 0, Math.PI * 2);
           ctx.fill();
@@ -4309,6 +4254,9 @@ function CyberGlobeVisual() {
       if (!reduced && isVisible) {
         raf = requestAnimationFrame(draw);
       }
+    };
+    drawOnceRef.current = () => {
+      if (!isVisible) draw(performance.now());
     };
 
     const observer = new IntersectionObserver(
@@ -4354,11 +4302,11 @@ function CyberGlobeVisual() {
       {/* Ambient Soft Pulsing Green Glow & Ground Projection Glow */}
       <div
         aria-hidden
-        className="globe-ambient-pulse pointer-events-none absolute left-1/2 top-[45%] h-60 w-60 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#39E75F]/20 blur-3xl sm:h-72 sm:w-72"
+        className="globe-ambient-pulse pointer-events-none absolute left-1/2 top-[45%] h-60 w-60 -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent/20 blur-3xl sm:h-72 sm:w-72"
       />
       <div
         aria-hidden
-        className="globe-ambient-pulse pointer-events-none absolute bottom-5 left-1/2 h-14 w-48 -translate-x-1/2 rounded-full bg-[#39E75F]/45 blur-2xl sm:w-64"
+        className="globe-ambient-pulse pointer-events-none absolute bottom-5 left-1/2 h-14 w-48 -translate-x-1/2 rounded-full bg-accent/45 blur-2xl sm:w-64"
       />
 
       {/* Subtle Floating Micro-Particles */}
@@ -4366,7 +4314,7 @@ function CyberGlobeVisual() {
         <span
           key={idx}
           aria-hidden
-          className="globe-particle pointer-events-none absolute rounded-full bg-[#74FF94] shadow-[0_0_8px_#39E75F]"
+          className="globe-particle pointer-events-none absolute rounded-full bg-[var(--accent-soft-hex)] shadow-[0_0_8px_var(--accent-hex)]"
           style={{
             top: p.top,
             left: p.left,
@@ -4390,14 +4338,14 @@ function CyberGlobeVisual() {
             cx="260"
             cy="205"
             r="176"
-            stroke="#39E75F"
+            stroke="var(--accent-hex)"
             strokeOpacity="0.45"
             strokeWidth="2.5"
             strokeDasharray="3 8 3 8 3 8 3 8 3 999"
           />
           <path
             d="M260 29 A176 176 0 0 1 404 102"
-            stroke="#39E75F"
+            stroke="var(--accent-hex)"
             strokeOpacity="0.72"
             strokeWidth="3.2"
             strokeDasharray="3 6"
@@ -4409,7 +4357,7 @@ function CyberGlobeVisual() {
             cx="260"
             cy="205"
             r="156"
-            stroke="#39E75F"
+            stroke="var(--accent-hex)"
             strokeOpacity="0.25"
             strokeWidth="1.2"
             strokeDasharray="4 14 28 14"
@@ -4417,27 +4365,27 @@ function CyberGlobeVisual() {
         </g>
 
         {/* Wireframe Digital Globe Core (immediate SSR visibility + blends with rotating 3D dot canvas) */}
-        <circle cx="260" cy="205" r="134" fill="url(#globeCoreGrad)" stroke="#39E75F" strokeOpacity="0.62" strokeWidth="1.5" />
-        <ellipse cx="260" cy="205" rx="134" ry="30" stroke="#39E75F" strokeOpacity="0.28" strokeWidth="1" strokeDasharray="3 4" />
-        <ellipse cx="260" cy="145" rx="119" ry="22" stroke="#39E75F" strokeOpacity="0.22" strokeWidth="0.9" />
-        <ellipse cx="260" cy="265" rx="119" ry="22" stroke="#39E75F" strokeOpacity="0.22" strokeWidth="0.9" />
-        <ellipse cx="260" cy="205" rx="46" ry="134" stroke="#39E75F" strokeOpacity="0.22" strokeWidth="0.9" />
-        <ellipse cx="260" cy="205" rx="94" ry="134" stroke="#39E75F" strokeOpacity="0.24" strokeWidth="0.9" strokeDasharray="3 4" />
+        <circle cx="260" cy="205" r="134" fill="url(#globeCoreGrad)" stroke="var(--accent-hex)" strokeOpacity="0.62" strokeWidth="1.5" />
+        <ellipse cx="260" cy="205" rx="134" ry="30" stroke="var(--accent-hex)" strokeOpacity="0.28" strokeWidth="1" strokeDasharray="3 4" />
+        <ellipse cx="260" cy="145" rx="119" ry="22" stroke="var(--accent-hex)" strokeOpacity="0.22" strokeWidth="0.9" />
+        <ellipse cx="260" cy="265" rx="119" ry="22" stroke="var(--accent-hex)" strokeOpacity="0.22" strokeWidth="0.9" />
+        <ellipse cx="260" cy="205" rx="46" ry="134" stroke="var(--accent-hex)" strokeOpacity="0.22" strokeWidth="0.9" />
+        <ellipse cx="260" cy="205" rx="94" ry="134" stroke="var(--accent-hex)" strokeOpacity="0.24" strokeWidth="0.9" strokeDasharray="3 4" />
 
         {/* Pre-projected real-world Earth continent dots for immediate SSR visibility */}
         {!canvasReady && (
           <g aria-hidden>
             {WORLD_STATIC_SVG_DOTS.map((pt, idx) => (
-              <circle key={idx} cx={pt.x} cy={pt.y} r={pt.r} fill="#74FF94" fillOpacity={pt.o} />
+              <circle key={idx} cx={pt.x} cy={pt.y} r={pt.r} fill="var(--accent-soft-hex)" fillOpacity={pt.o} />
             ))}
           </g>
         )}
 
         {/* Three Concentric Ground Projection Rings + Projector Beam */}
-        <ellipse cx="260" cy="368" rx="146" ry="26" stroke="#39E75F" strokeOpacity="0.32" strokeWidth="1.2" />
-        <ellipse cx="260" cy="368" rx="112" ry="19" stroke="#39E75F" strokeOpacity="0.55" strokeWidth="1.5" strokeDasharray="36 12" />
-        <ellipse cx="260" cy="368" rx="74" ry="12" stroke="#39E75F" strokeOpacity="0.88" strokeWidth="1.8" />
-        <ellipse cx="260" cy="368" rx="34" ry="6" fill="#39E75F" fillOpacity="0.45" />
+        <ellipse cx="260" cy="368" rx="146" ry="26" stroke="var(--accent-hex)" strokeOpacity="0.32" strokeWidth="1.2" />
+        <ellipse cx="260" cy="368" rx="112" ry="19" stroke="var(--accent-hex)" strokeOpacity="0.55" strokeWidth="1.5" strokeDasharray="36 12" />
+        <ellipse cx="260" cy="368" rx="74" ry="12" stroke="var(--accent-hex)" strokeOpacity="0.88" strokeWidth="1.8" />
+        <ellipse cx="260" cy="368" rx="34" ry="6" fill="var(--accent-hex)" fillOpacity="0.45" />
 
         <path
           d="M205 322 L236 368 L284 368 L315 322 Z"
@@ -4446,32 +4394,32 @@ function CyberGlobeVisual() {
         />
 
         {/* HUD framing reticles */}
-        <path d="M406 88 H414 V96" stroke="#39E75F" strokeOpacity="0.7" strokeWidth="1.4" />
-        <path d="M138 206 H146 M142 202 V210" stroke="#39E75F" strokeOpacity="0.6" strokeWidth="1.2" />
-        <path d="M398 300 H406 V292" stroke="#39E75F" strokeOpacity="0.65" strokeWidth="1.4" />
+        <path d="M406 88 H414 V96" stroke="var(--accent-hex)" strokeOpacity="0.7" strokeWidth="1.4" />
+        <path d="M138 206 H146 M142 202 V210" stroke="var(--accent-hex)" strokeOpacity="0.6" strokeWidth="1.2" />
+        <path d="M398 300 H406 V292" stroke="var(--accent-hex)" strokeOpacity="0.65" strokeWidth="1.4" />
 
         {/* Connector lines pointing from stationary contact panels to globe */}
-        <path d="M118 68 L184 126" stroke="#39E75F" strokeOpacity="0.75" strokeWidth="1.2" />
-        <circle cx="184" cy="126" r="4" fill="#39E75F" />
-        <circle cx="184" cy="126" r="8" stroke="#39E75F" strokeOpacity="0.4" strokeWidth="1" />
+        <path d="M118 68 L184 126" stroke="var(--accent-hex)" strokeOpacity="0.75" strokeWidth="1.2" />
+        <circle cx="184" cy="126" r="4" fill="var(--accent-hex)" />
+        <circle cx="184" cy="126" r="8" stroke="var(--accent-hex)" strokeOpacity="0.4" strokeWidth="1" />
 
-        <path d="M412 174 L358 204" stroke="#39E75F" strokeOpacity="0.75" strokeWidth="1.2" />
-        <circle cx="358" cy="204" r="4" fill="#39E75F" />
-        <circle cx="358" cy="204" r="8" stroke="#39E75F" strokeOpacity="0.4" strokeWidth="1" />
+        <path d="M412 174 L358 204" stroke="var(--accent-hex)" strokeOpacity="0.75" strokeWidth="1.2" />
+        <circle cx="358" cy="204" r="4" fill="var(--accent-hex)" />
+        <circle cx="358" cy="204" r="8" stroke="var(--accent-hex)" strokeOpacity="0.4" strokeWidth="1" />
 
-        <path d="M128 346 L204 274" stroke="#39E75F" strokeOpacity="0.75" strokeWidth="1.2" />
-        <circle cx="204" cy="274" r="4" fill="#39E75F" />
-        <circle cx="204" cy="274" r="8" stroke="#39E75F" strokeOpacity="0.4" strokeWidth="1" />
+        <path d="M128 346 L204 274" stroke="var(--accent-hex)" strokeOpacity="0.75" strokeWidth="1.2" />
+        <circle cx="204" cy="274" r="4" fill="var(--accent-hex)" />
+        <circle cx="204" cy="274" r="8" stroke="var(--accent-hex)" strokeOpacity="0.4" strokeWidth="1" />
 
         <defs>
           <radialGradient id="globeCoreGrad" cx="42%" cy="38%" r="65%">
-            <stop offset="0%" stopColor="#143a21" stopOpacity="0.62" />
-            <stop offset="70%" stopColor="#05130a" stopOpacity="0.72" />
-            <stop offset="100%" stopColor="#39E75F" stopOpacity="0.28" />
+            <stop offset="0%" stopColor="#0f1722" stopOpacity="0.62" />
+            <stop offset="70%" stopColor="#05080f" stopOpacity="0.72" />
+            <stop offset="100%" stopColor="var(--accent-hex)" stopOpacity="0.28" />
           </radialGradient>
           <linearGradient id="globeProjectorCone" x1="260" y1="322" x2="260" y2="368" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#39E75F" stopOpacity="0" />
-            <stop offset="100%" stopColor="#39E75F" stopOpacity="0.85" />
+            <stop offset="0%" stopColor="var(--accent-hex)" stopOpacity="0" />
+            <stop offset="100%" stopColor="var(--accent-hex)" stopOpacity="0.85" />
           </linearGradient>
         </defs>
       </svg>
@@ -4503,17 +4451,17 @@ function CyberGlobeVisual() {
           }}
         >
           <div
-            className="orbit-ring-1 relative h-full w-full rounded-full border border-[#39E75F]/65 shadow-[0_0_18px_rgba(57,231,95,0.35)]"
+            className="orbit-ring-1 relative h-full w-full rounded-full border border-accent/65 shadow-[0_0_18px_rgba(var(--accent-rgb),0.35)]"
             style={{ transformStyle: "preserve-3d" }}
           >
             {/* Primary Glowing Node */}
             <span
-              className="absolute -top-1.5 left-1/2 h-3 w-3 -translate-x-1/2 rounded-full bg-[#9CFF9E] shadow-[0_0_14px_4px_rgba(57,231,95,0.9)]"
+              className="absolute -top-1.5 left-1/2 h-3 w-3 -translate-x-1/2 rounded-full bg-[var(--accent-soft-hex)] shadow-[0_0_14px_4px_rgba(var(--accent-rgb),0.9)]"
               style={{ transform: "rotateX(-72deg)" }}
             />
             {/* Secondary Opposite Node */}
             <span
-              className="absolute -bottom-1 left-1/2 h-2 w-2 -translate-x-1/2 rounded-full bg-[#39E75F] shadow-[0_0_10px_2px_rgba(57,231,95,0.8)]"
+              className="absolute -bottom-1 left-1/2 h-2 w-2 -translate-x-1/2 rounded-full bg-accent shadow-[0_0_10px_2px_rgba(var(--accent-rgb),0.8)]"
               style={{ transform: "rotateX(-72deg)" }}
             />
           </div>
@@ -4528,11 +4476,11 @@ function CyberGlobeVisual() {
           }}
         >
           <div
-            className="orbit-ring-2 relative h-full w-full rounded-full border border-dashed border-[#39E75F]/45"
+            className="orbit-ring-2 relative h-full w-full rounded-full border border-dashed border-accent/45"
             style={{ transformStyle: "preserve-3d" }}
           >
             <span
-              className="absolute left-0 top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#74FF94] shadow-[0_0_12px_3px_rgba(57,231,95,0.85)]"
+              className="absolute left-0 top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[var(--accent-soft-hex)] shadow-[0_0_12px_3px_rgba(var(--accent-rgb),0.85)]"
               style={{ transform: "rotateX(-68deg)" }}
             />
           </div>
@@ -4544,17 +4492,17 @@ function CyberGlobeVisual() {
         href={CONTACT.whatsapp}
         target="_blank"
         rel="noopener noreferrer"
-        className="cyber-btn group/badge absolute left-0 top-5 z-30 flex items-center gap-2 rounded-xl border border-[#39E75F]/55 bg-[#030806]/92 px-2.5 py-1.5 shadow-[0_0_22px_-8px_rgba(57,231,95,0.55)] backdrop-blur-md hover:border-[#39E75F] sm:left-2 sm:top-6 sm:gap-2.5 sm:px-3 sm:py-2"
+        className="cyber-btn group/badge absolute left-0 top-5 z-30 flex items-center gap-2 rounded-xl border border-accent/55 bg-[#030806]/92 px-2.5 py-1.5 shadow-[0_0_22px_-8px_rgba(var(--accent-rgb),0.55)] backdrop-blur-md hover:border-accent sm:left-2 sm:top-6 sm:gap-2.5 sm:px-3 sm:py-2"
         style={{ transform: "translateZ(95px)" }}
       >
-        <span className="grid h-6 w-6 shrink-0 place-items-center rounded-lg border border-[#39E75F]/40 bg-[#39E75F]/12 text-[#39E75F] sm:h-7 sm:w-7">
+        <span className="grid h-6 w-6 shrink-0 place-items-center rounded-lg border border-accent/40 bg-accent/12 text-accent sm:h-7 sm:w-7">
           <WhatsAppBrandSvg className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
         </span>
         <div className="leading-tight">
           <div className="font-mono text-[8px] uppercase tracking-[0.16em] text-[#F5F7F5] sm:text-[9px]">
             WHATSAPP //
           </div>
-          <div className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[#39E75F] sm:text-[11px]">
+          <div className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-accent sm:text-[11px]">
             CONNECTED
           </div>
         </div>
@@ -4565,17 +4513,17 @@ function CyberGlobeVisual() {
         href={CONTACT.linkedin}
         target="_blank"
         rel="noopener noreferrer"
-        className="cyber-btn group/badge absolute right-0 top-[35%] z-30 flex items-center gap-2 rounded-xl border border-[#39E75F]/55 bg-[#030806]/92 px-2.5 py-1.5 shadow-[0_0_22px_-8px_rgba(57,231,95,0.55)] backdrop-blur-md hover:border-[#39E75F] sm:right-1 sm:gap-2.5 sm:px-3 sm:py-2"
+        className="cyber-btn group/badge absolute right-0 top-[35%] z-30 flex items-center gap-2 rounded-xl border border-accent/55 bg-[#030806]/92 px-2.5 py-1.5 shadow-[0_0_22px_-8px_rgba(var(--accent-rgb),0.55)] backdrop-blur-md hover:border-accent sm:right-1 sm:gap-2.5 sm:px-3 sm:py-2"
         style={{ transform: "translateZ(95px)" }}
       >
-        <span className="grid h-6 w-6 shrink-0 place-items-center rounded-lg border border-[#39E75F]/40 bg-[#39E75F]/12 text-[#39E75F] sm:h-7 sm:w-7">
+        <span className="grid h-6 w-6 shrink-0 place-items-center rounded-lg border border-accent/40 bg-accent/12 text-accent sm:h-7 sm:w-7">
           <LinkedInBrandSvg className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
         </span>
         <div className="leading-tight">
           <div className="font-mono text-[8px] uppercase tracking-[0.16em] text-[#F5F7F5] sm:text-[9px]">
             LINKEDIN //
           </div>
-          <div className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[#39E75F] sm:text-[11px]">
+          <div className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-accent sm:text-[11px]">
             ACTIVE
           </div>
         </div>
@@ -4586,17 +4534,17 @@ function CyberGlobeVisual() {
         href={CONTACT.gmail}
         target="_blank"
         rel="noopener noreferrer"
-        className="cyber-btn group/badge absolute bottom-9 left-0 z-30 flex items-center gap-2 rounded-xl border border-[#39E75F]/55 bg-[#030806]/92 px-2.5 py-1.5 shadow-[0_0_22px_-8px_rgba(57,231,95,0.55)] backdrop-blur-md hover:border-[#39E75F] sm:bottom-10 sm:left-2 sm:gap-2.5 sm:px-3 sm:py-2"
+        className="cyber-btn group/badge absolute bottom-9 left-0 z-30 flex items-center gap-2 rounded-xl border border-accent/55 bg-[#030806]/92 px-2.5 py-1.5 shadow-[0_0_22px_-8px_rgba(var(--accent-rgb),0.55)] backdrop-blur-md hover:border-accent sm:bottom-10 sm:left-2 sm:gap-2.5 sm:px-3 sm:py-2"
         style={{ transform: "translateZ(95px)" }}
       >
-        <span className="grid h-6 w-6 shrink-0 place-items-center rounded-lg border border-[#39E75F]/40 bg-[#39E75F]/12 text-[#39E75F] sm:h-7 sm:w-7">
+        <span className="grid h-6 w-6 shrink-0 place-items-center rounded-lg border border-accent/40 bg-accent/12 text-accent sm:h-7 sm:w-7">
           <Mail size={14} className="sm:h-[15px] sm:w-[15px]" />
         </span>
         <div className="leading-tight">
           <div className="font-mono text-[8px] uppercase tracking-[0.16em] text-[#F5F7F5] sm:text-[9px]">
             EMAIL //
           </div>
-          <div className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[#39E75F] sm:text-[11px]">
+          <div className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-accent sm:text-[11px]">
             RESEARCH
           </div>
         </div>
@@ -5603,6 +5551,7 @@ function TechStack() {
 /* -------------------- PAGE -------------------- */
 
 function HomePage() {
+  const { palette } = useTheme();
   useEffect(() => {
     const els = Array.from(document.querySelectorAll<HTMLElement>("[data-reveal]"));
     if (!els.length) return;
@@ -5648,6 +5597,13 @@ function HomePage() {
         });
       }, 140);
     };
+    let scrollAnimRaf = 0;
+    const cancelSmoothScroll = () => {
+      if (scrollAnimRaf) {
+        cancelAnimationFrame(scrollAnimRaf);
+        scrollAnimRaf = 0;
+      }
+    };
     const onAnchorClick = (e: MouseEvent) => {
       const anchor = (e.target as HTMLElement | null)?.closest('a[href^="#"]') as HTMLAnchorElement | null;
       if (!anchor) return;
@@ -5656,18 +5612,53 @@ function HomePage() {
       const target = document.getElementById(hash.slice(1));
       if (!target) return;
       e.preventDefault();
-      target.scrollIntoView({ behavior: "smooth", block: "start" });
-      history.replaceState(null, "", hash);
+
+      cancelSmoothScroll();
+      const startY = window.scrollY;
+      const targetTop = target.getBoundingClientRect().top + window.scrollY;
+      const headerOffset = hash === "#home" ? 0 : 72;
+      const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+      const destY = Math.max(0, Math.min(maxScroll, targetTop - headerOffset));
+      const distance = Math.abs(destY - startY);
+
+      if (distance < 4) {
+        history.replaceState(null, "", hash);
+        return;
+      }
+
+      const duration = Math.min(950, Math.max(480, 420 + distance * 0.14));
+      const startTime = performance.now();
+      const easeInOutCubic = (t: number) =>
+        t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+      const step = (now: number) => {
+        const progress = Math.min(1, (now - startTime) / duration);
+        const eased = easeInOutCubic(progress);
+        window.scrollTo(0, startY + (destY - startY) * eased);
+        if (progress < 1) {
+          scrollAnimRaf = requestAnimationFrame(step);
+        } else {
+          scrollAnimRaf = 0;
+          history.replaceState(null, "", hash);
+        }
+      };
+
+      scrollAnimRaf = requestAnimationFrame(step);
     };
     document.addEventListener("click", onAnchorClick);
+    window.addEventListener("wheel", cancelSmoothScroll, { passive: true });
+    window.addEventListener("touchmove", cancelSmoothScroll, { passive: true });
     window.addEventListener("scroll", onScrollFallback, { passive: true });
     window.addEventListener("hashchange", onScrollFallback);
     window.addEventListener("resize", onScrollFallback, { passive: true });
 
     return () => {
       io.disconnect();
+      cancelSmoothScroll();
       window.clearTimeout(fallbackTimer);
       document.removeEventListener("click", onAnchorClick);
+      window.removeEventListener("wheel", cancelSmoothScroll);
+      window.removeEventListener("touchmove", cancelSmoothScroll);
       window.removeEventListener("scroll", onScrollFallback);
       window.removeEventListener("hashchange", onScrollFallback);
       window.removeEventListener("resize", onScrollFallback);
@@ -5683,8 +5674,8 @@ function HomePage() {
       <CursorGlow />
       <div className="pointer-events-none fixed inset-0 z-[9995] hidden md:block">
         <GlowCursor
-          color="#39e75f"
-          secondaryColor="#059669"
+          color={palette.hex}
+          secondaryColor={palette.secondary}
           intensity={0.9}
           trailWidth={2.5}
           linger={0.92}
@@ -5699,8 +5690,8 @@ function HomePage() {
       </div>
       <TargetCursor
         targetSelector="a, button, [role='button'], [data-cursor='pointer'], summary, select"
-        cursorColor="#39e75f"
-        cursorColorOnTarget="#7dff9b"
+        cursorColor={palette.hex}
+        cursorColorOnTarget={palette.soft}
         blendMode="normal"
         spinDuration={2.8}
         hoverDuration={0.14}
